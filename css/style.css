@@ -5,6 +5,7 @@
 
 :root {
   --w: min(100vw, 460px, calc((100dvh - 10px) * 0.6));
+  --h: min(calc(100dvh - 10px), calc(var(--w) * 2.05));
   --u: calc(var(--w) / 100);
   --gold-1: #fff3b0;
   --gold-2: #f5c542;
@@ -44,6 +45,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .machine {
   position: relative;
   width: var(--w);
+  height: var(--h);
+  display: flex; flex-direction: column;
   padding: calc(4 * var(--u)) calc(3.4 * var(--u)) calc(4.5 * var(--u));
   border-radius: calc(6 * var(--u));
   background:
@@ -71,7 +74,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .bulb.alt { animation-delay: .6s; }
 @keyframes chase { 0% { opacity: 1; } 50% { opacity: .45; box-shadow: none; } }
-.bulb-row { position: relative; height: calc(3 * var(--u)); margin: calc(.8 * var(--u)) 0; }
+.bulb-row { flex: 0 1 calc(6 * var(--u)); position: relative; min-height: calc(3 * var(--u)); margin: calc(.8 * var(--u)) 0; }
 .bulb-row.bottom { margin: calc(1.2 * var(--u)) 0 0; height: calc(1 * var(--u)); }
 .bulb-row .bulb { top: 50%; }
 
@@ -92,12 +95,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .marquee {
   position: relative;
   padding: calc(1.8 * var(--u));
+  flex: 1 1 auto;
+  max-height: calc(110 * var(--u));
+  display: flex; flex-direction: column;
   border-radius: calc(5 * var(--u));
   background: linear-gradient(160deg, var(--gold-1), var(--gold-2) 25%, var(--gold-3) 55%, var(--gold-2) 80%, var(--gold-4));
   box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(0,0,0,.5);
 }
 .marquee-inner {
   position: relative;
+  flex: 1 1 auto;
+  display: flex; flex-direction: column; justify-content: space-evenly;
   border-radius: calc(3.6 * var(--u));
   padding: calc(2.4 * var(--u)) calc(3 * var(--u)) calc(2.6 * var(--u));
   background:
@@ -135,6 +143,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* live LED area */
 .led-panel {
+  flex: 0 1 auto;
   margin-top: calc(1.6 * var(--u));
   min-height: calc(13 * var(--u));
   border-top: 1px solid rgba(109,255,106,.18);
@@ -184,6 +193,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- reels ---------- */
 .reels-frame {
+  flex: none;
   margin-top: calc(2.6 * var(--u));
   padding: calc(1.6 * var(--u));
   border-radius: calc(4 * var(--u));
@@ -197,7 +207,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: linear-gradient(180deg, #3a2203, #1a0e01);
 }
 .reel {
-  --cell: calc(21 * var(--u));
+  --cell: clamp(calc(21 * var(--u)), calc(var(--h) * 0.135), calc(29 * var(--u)));
   position: relative;
   height: var(--cell);
   padding: 0; border: 0;
@@ -224,18 +234,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .letter {
   font-family: 'Archivo Black', 'Arial Black', sans-serif;
-  font-size: calc(12.5 * var(--u));
+  font-size: calc(10.6 * var(--u));
   line-height: 1;
   color: #111;
-  transform: scaleY(1.12);
+  transform: translate(-9%, -13%) scaleY(1.15);
   text-shadow: 0 calc(.3 * var(--u)) 0 rgba(255,255,255,.4);
 }
 .val { /* Scrabble-style value: small brown number, curved with the drum */
   position: absolute;
-  right: 9%; bottom: 15%;
+  right: 6%; bottom: 16%;
   font-family: 'Archivo Black', 'Arial Black', sans-serif;
   font-style: italic;
-  font-size: calc(5.2 * var(--u));
+  font-size: calc(4.6 * var(--u));
   line-height: 1;
   color: var(--value-brown);
   transform: perspective(calc(20 * var(--u))) rotateX(28deg) skewX(-6deg) scaleY(.9);
@@ -253,11 +263,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- base: coin tray + lever ---------- */
 .base {
+  flex: 1 1 auto;
+  min-height: calc(36 * var(--u));
+  max-height: calc(66 * var(--u));
   display: grid; grid-template-columns: 1fr calc(24 * var(--u)); gap: calc(2.5 * var(--u));
-  align-items: end;
+  align-items: stretch;
   padding: calc(1 * var(--u)) calc(1 * var(--u)) 0;
 }
-.tray { position: relative; height: calc(36 * var(--u)); }
+.tray { position: relative; min-height: calc(36 * var(--u)); }
 .chute {
   position: absolute; left: 50%; top: 0; transform: translateX(-50%);
   width: calc(22 * var(--u)); height: calc(11 * var(--u)); z-index: 3;
@@ -302,7 +315,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   text-shadow: none;
 }
 
-.lever { position: relative; height: calc(36 * var(--u)); cursor: grab; touch-action: none; outline: none; }
+.lever { position: relative; min-height: calc(36 * var(--u)); cursor: grab; touch-action: none; outline: none; }
 .lever-housing {
   position: absolute; left: 12%; right: 12%; bottom: 0; height: calc(18 * var(--u));
   border-radius: calc(2.4 * var(--u));
@@ -373,3 +386,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: #120303; color: var(--led); font-size: 20px; z-index: 40; }
 
 @media (prefers-reduced-motion: reduce) { .bulb, .spark, .led-msg.blink { animation: none; } }
+
+/* Phones: the cabinet fills the whole screen. */
+@media (max-width: 520px) and (orientation: portrait) {
+  :root { --w: 100vw; --h: 100dvh; }
+  .stage { padding: 0; min-height: 100dvh; }
+  .machine {
+    border-radius: 0;
+    padding-top: calc(3 * var(--u) + env(safe-area-inset-top));
+    padding-bottom: calc(3 * var(--u) + env(safe-area-inset-bottom));
+  }
+  .corner-btn { top: calc(.6 * var(--u) + env(safe-area-inset-top)); }
+  .corner-btn.left { left: calc(.6 * var(--u)); }
+  .corner-btn.right { right: calc(.6 * var(--u)); }
+}
