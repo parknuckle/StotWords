@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1a0606">
+  <title>SlotWords</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23f5c542%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22%23a10d12%22%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="stage">
+    <div class="machine" id="machine">
+      <div class="bulbs" data-bulbs="frame"></div>
+
+      <button class="corner-btn left" id="helpBtn" aria-label="How to play">?</button>
+      <button class="corner-btn right" id="settingsBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+
+      <section class="marquee">
+        <div class="bulbs" data-bulbs="marquee"></div>
+        <div class="marquee-inner">
+          <h1 class="wordmark"><span class="spark s1">✦</span>SlotWords<span class="spark s2">✦</span></h1>
+          <div class="led-tagline">MAKE WORDS • EARN COINS</div>
+          <div class="led-panel" id="led" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="reels-frame">
+        <div class="reels" id="reels"></div>
+      </section>
+
+      <div class="bulb-row" data-bulbs="row"></div>
+
+      <section class="base">
+        <div class="tray" id="tray">
+          <div class="chute"><div class="chute-mouth"></div></div>
+          <div class="bowl">
+            <div class="pile" id="pile"></div>
+          </div>
+          <div class="plate"><span class="plate-coin">★</span><span id="balance">0</span><span class="plate-coin">★</span></div>
+        </div>
+        <div class="lever" id="lever" role="button" aria-label="Pull the lever to spin" tabindex="0">
+          <div class="lever-arm" id="leverArm">
+            <div class="lever-shaft"></div>
+            <div class="lever-knob"></div>
+          </div>
+          <div class="lever-housing"><div class="lever-slot"></div></div>
+        </div>
+      </section>
+
+      <div class="bulb-row bottom" data-bulbs="row"></div>
+    </div>
+  </main>
+
+  <div class="coach" id="coach" hidden>
+    <p id="coachText"></p>
+    <div class="coach-actions">
+      <button class="link-btn" id="coachSkip">Skip tutorial</button>
+      <button class="pill-btn" id="coachNext" hidden>Next</button>
+    </div>
+  </div>
+
+  <div class="modal" id="introModal" hidden>
+    <div class="card">
+      <h2>How SlotWords works</h2>
+      <p>Pull the lever, hold the letters you like, pull again, then make a word.</p>
+      <p>The small brown number on each reel is that letter's <b>coin value</b>, like Scrabble letter values.</p>
+      <div class="demo-reels" id="demoReels"></div>
+      <p class="demo-sum" id="demoSum"></p>
+      <p class="small">Only the letters you use in your word pay out. Unused letters earn nothing.</p>
+      <button class="pill-btn big" id="introGo">Try a practice round</button>
+      <button class="link-btn" id="introSkip">Skip tutorial</button>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal" hidden>
+    <div class="card">
+      <h2>Settings</h2>
+      <label class="row"><span>Sound</span><input type="checkbox" id="optSound"></label>
+      <label class="row"><span>Quick animations</span><input type="checkbox" id="optFast"></label>
+      <button class="pill-btn" id="optTutorial">Replay tutorial</button>
+      <button class="link-btn danger" id="optReset">Reset coins to 0</button>
+      <button class="pill-btn" id="settingsClose">Done</button>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">Loading words…</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
