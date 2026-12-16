@@ -1,7 +1,39 @@
 // Coin tray: the resting pile and the falling-coin payout animation.
 
+// Mechanical rolling counter: each digit is a drum that rolls to its number.
+function createOdometer(el, minDigits = 5) {
+  let digits = [];
+  function build(count) {
+    el.innerHTML = '';
+    digits = [];
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement('span');
+      d.className = 'odo-digit';
+      d.innerHTML = `<span class="odo-strip">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<span>${n}</span>`).join('')}</span>`;
+      el.appendChild(d);
+      digits.push(d);
+    }
+  }
+  build(minDigits);
+  return function set(value, instant = false) {
+    const str = String(Math.max(0, Math.floor(value)));
+    if (str.length > digits.length) build(str.length);
+    const padded = str.padStart(digits.length, '0');
+    const firstSig = digits.length - str.length;
+    digits.forEach((d, i) => {
+      const strip = d.firstChild;
+      if (instant) strip.style.transition = 'none';
+      strip.style.transform = `translateY(${-10 * Number(padded[i])}%)`;
+      if (instant) { void strip.offsetWidth; strip.style.transition = ''; }
+      d.classList.toggle('lead', i < firstSig);
+    });
+    el.setAttribute('aria-label', `${value} coins`);
+  };
+}
+
 export function createCoinTray({ tray, pile, balanceEl, config, sfx }) {
   let shownBalance = 0;
+  const setOdometer = createOdometer(balanceEl);
   let pileCount = 0;
   let active = null;
 
@@ -45,9 +77,9 @@ export function createCoinTray({ tray, pile, balanceEl, config, sfx }) {
     for (let k = 0; k < pileCount; k++) addPileCoin(k);
   }
 
-  function setBalance(v, bump = false) {
+  function setBalance(v, bump = false, instant = false) {
     shownBalance = v;
-    balanceEl.textContent = v;
+    setOdometer(v, instant);
     if (bump) {
       balanceEl.classList.remove('bump');
       void balanceEl.offsetWidth;
@@ -55,7 +87,7 @@ export function createCoinTray({ tray, pile, balanceEl, config, sfx }) {
     }
   }
 
-  function sync(balance) { setBalance(balance); renderPile(balance); }
+  function sync(balance, instant = true) { setBalance(balance, false, instant); renderPile(balance); }
 
   /** Animate `amount` coins into the tray, ending at `finalBalance`. Returns { done, skip }. */
   function payout(amount, finalBalance, { fast = false } = {}) {
@@ -118,7 +150,7 @@ export function createCoinTray({ tray, pile, balanceEl, config, sfx }) {
 
     const done = Promise.all(promises).then(() => {
       extras.forEach((e) => e.remove());
-      sync(finalBalance);
+      sync(finalBalance, false);
       active = null;
     });
 

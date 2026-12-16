@@ -22,7 +22,16 @@
         <div class="bulbs" data-bulbs="marquee"></div>
         <div class="marquee-inner">
           <div class="brand">
-            <h1 class="wordmark"><span class="spark s1">✦</span>SlotWords<span class="spark s2">✦</span></h1>
+            <h1 class="wordmark" aria-label="SlotWords">
+              <span class="wm wm-back" aria-hidden="true">SlotWords</span>
+              <span class="wm wm-gold" aria-hidden="true">SlotWords</span>
+              <span class="wm wm-red" aria-hidden="true">SlotWords</span>
+              <span class="wm wm-face" aria-hidden="true">SlotWords</span>
+              <span class="wm wm-shine" aria-hidden="true">SlotWords</span>
+              <svg class="spark s1" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
+              <svg class="spark s2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
+              <svg class="spark s3" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
+            </h1>
             <div class="led-tagline">MAKE WORDS • EARN COINS</div>
           </div>
           <div class="led-panel" id="led" aria-live="polite"></div>
@@ -31,17 +40,42 @@
 
       <section class="reels-frame">
         <div class="reels" id="reels"></div>
+        <div class="glass" aria-hidden="true"></div>
       </section>
 
       <div class="bulb-row" data-bulbs="row"></div>
 
       <section class="base">
         <div class="tray" id="tray">
-          <div class="chute"><div class="chute-mouth"></div></div>
+          <div class="chute" aria-hidden="true">
+            <svg viewBox="0 0 100 62" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="chPlate" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".35" stop-color="#e9b232"/><stop offset=".8" stop-color="#8a5806"/><stop offset="1" stop-color="#5a3803"/></linearGradient>
+                <linearGradient id="chHood" x1="0" x2="1"><stop offset="0" stop-color="#7a4c05"/><stop offset=".22" stop-color="#e2a82a"/><stop offset=".4" stop-color="#fff4c2"/><stop offset=".55" stop-color="#f2c24a"/><stop offset=".85" stop-color="#9a6408"/><stop offset="1" stop-color="#5e3a03"/></linearGradient>
+                <radialGradient id="chMouth" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#140a00"/><stop offset="1" stop-color="#3a2200"/></radialGradient>
+                <linearGradient id="chLip" x1="0" x2="1"><stop offset="0" stop-color="#8a5806"/><stop offset=".45" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd85a"/><stop offset="1" stop-color="#7a4c05"/></linearGradient>
+              </defs>
+              <linearGradient id="chShade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+              <path d="M10 3 Q10 0 14 0 H86 Q90 0 90 3 V13 Q90 18 84 18 H16 Q10 18 10 13Z" fill="url(#chPlate)"/>
+              <circle cx="16" cy="9" r="1.7" fill="#5a3803"/><circle cx="84" cy="9" r="1.7" fill="#5a3803"/>
+              <rect x="31" y="5" width="38" height="5" rx="2.5" fill="#0d0700"/>
+              <path d="M30 9 H70 C74 22 84 32 83 47 L17 47 C16 32 26 22 30 9Z" fill="url(#chHood)"/>
+              <path d="M30 9 H70 C74 22 84 32 83 47 L17 47 C16 32 26 22 30 9Z" fill="url(#chShade)"/>
+              <path d="M35 11 C33 20 27 30 25 44 C29 32 35 22 40 12Z" fill="#fff" opacity=".45"/>
+              <ellipse cx="50" cy="48" rx="34" ry="10.5" fill="url(#chLip)"/>
+              <ellipse cx="50" cy="46.6" rx="29" ry="7.6" fill="url(#chMouth)"/>
+              <path d="M22 50 Q50 60 78 50" stroke="#fffbe0" stroke-width="1.2" fill="none" opacity=".6"/>
+            </svg>
+            <div class="chute-mouth"></div>
+          </div>
           <div class="bowl">
             <div class="pile" id="pile"></div>
           </div>
-          <div class="plate"><span class="plate-coin">★</span><span id="balance">0</span><span class="plate-coin">★</span></div>
+          <div class="plate">
+            <span class="plate-coin" aria-hidden="true"><span>★</span></span>
+            <div class="odo" id="balance" role="status" aria-label="0 coins"></div>
+            <span class="plate-label" aria-hidden="true">COINS</span>
+          </div>
         </div>
         <div class="lever" id="lever" role="button" aria-label="Pull the lever to spin" tabindex="0">
           <div class="lever-arm" id="leverArm">
@@ -52,7 +86,6 @@
         </div>
       </section>
 
-      <div class="bulb-row bottom" data-bulbs="row"></div>
     </div>
   </main>
 

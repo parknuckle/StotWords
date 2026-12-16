@@ -4,27 +4,64 @@ import { STATES } from '../logic/game.js';
 import { scoreWord, formatBreakdown } from '../logic/scoring.js';
 
 // ---------- bulbs ----------
+// Gold marquee bulbs. "frame" and "marquee" are continuous loops around a rounded
+// rectangle; three-phase timing makes the light appear to run around the loop.
+function loopPoints(w, h, inset, radius, spacing) {
+  const r = Math.max(0, Math.min(radius, w / 2 - inset, h / 2 - inset));
+  const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+  const straightW = x1 - x0 - 2 * r, straightH = y1 - y0 - 2 * r;
+  const arc = (Math.PI / 2) * r;
+  const total = 2 * straightW + 2 * straightH + 4 * arc;
+  const n = Math.max(8, Math.round(total / spacing));
+  const pts = [];
+  for (let k = 0; k < n; k++) {
+    let d = (total * k) / n;
+    const seg = [
+      [straightW, (t) => [x0 + r + t, y0]],
+      [arc, (t) => { const a = -Math.PI / 2 + t / r; return [x1 - r + r * Math.cos(a), y0 + r + r * Math.sin(a)]; }],
+      [straightH, (t) => [x1, y0 + r + t]],
+      [arc, (t) => { const a = t / r; return [x1 - r + r * Math.cos(a), y1 - r + r * Math.sin(a)]; }],
+      [straightW, (t) => [x1 - r - t, y1]],
+      [arc, (t) => { const a = Math.PI / 2 + t / r; return [x0 + r + r * Math.cos(a), y1 - r + r * Math.sin(a)]; }],
+      [straightH, (t) => [x0, y1 - r - t]],
+      [arc, (t) => { const a = Math.PI + t / r; return [x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a)]; }],
+    ];
+    let placed = false;
+    for (const [len, f] of seg) {
+      if (d < len) { pts.push(f(d)); placed = true; break; }
+      d -= len;
+    }
+    if (!placed) pts.push([x0 + r, y0]);
+  }
+  return pts;
+}
+
 export function placeBulbs(root) {
+  const unit = root.offsetWidth / 100;
   for (const el of root.querySelectorAll('[data-bulbs]')) {
     const kind = el.dataset.bulbs;
-    const pts = [];
+    const w = el.offsetWidth, h = el.offsetHeight;
+    let pts;
     if (kind === 'row') {
       const n = 9;
-      for (let i = 0; i < n; i++) pts.push([6 + (88 * i) / (n - 1), 50]);
+      pts = Array.from({ length: n }, (_, i) => [w * (0.05 + (0.9 * i) / (n - 1)), h / 2]);
+    } else if (kind === 'frame') {
+      pts = loopPoints(w, h, unit * 1.75, unit * 5, unit * 8.5);
     } else {
-      const [nx, ny, inset] = kind === 'marquee' ? [9, 4, 3.2] : [10, 0, 1.6];
-      for (let i = 0; i < nx; i++) {
-        const x = inset + 4 + ((100 - 2 * inset - 8) * i) / (nx - 1);
-        pts.push([x, inset * (kind === 'marquee' ? 1.6 : 0.6)]);
-        if (kind === 'marquee') pts.push([x, 100 - inset * 1.6]);
-      }
-      for (let j = 1; j <= ny; j++) {
-        const y = (100 * j) / (ny + 1);
-        pts.push([inset * 0.9, y], [100 - inset * 0.9, y]);
-      }
+      pts = loopPoints(w, h, unit * 1.35, unit * 4.2, unit * 8);
     }
-    el.innerHTML = pts.map(([x, y], i) => `<i class="bulb${i % 2 ? ' alt' : ''}" style="left:${x}%;top:${y}%"></i>`).join('');
+    const reverse = kind === 'marquee';
+    el.innerHTML = pts.map(([x, y], i) =>
+      `<i class="bulb p${(reverse ? pts.length - i : i) % 3}" style="left:${(100 * x) / w}%;top:${(100 * y) / h}%"></i>`).join('');
   }
+}
+
+export function keepBulbsPlaced(root) {
+  placeBulbs(root);
+  let t = null;
+  const again = () => { clearTimeout(t); t = setTimeout(() => placeBulbs(root), 120); };
+  if ('ResizeObserver' in window) new ResizeObserver(again).observe(root);
+  else window.addEventListener('resize', again);
 }
 
 // ---------- reels ----------

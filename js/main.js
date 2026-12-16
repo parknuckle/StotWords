@@ -5,7 +5,7 @@ import { createRng } from './logic/rng.js';
 import { createLetterSource } from './logic/letters.js';
 import { loadDictionary } from './logic/dictionary.js';
 import { Game, STATES } from './logic/game.js';
-import { placeBulbs, createReels, renderLed, createLever } from './ui/machine.js';
+import { keepBulbsPlaced, createReels, renderLed, createLever } from './ui/machine.js';
 import { createCoinTray } from './ui/coins.js';
 import { createTutorial } from './ui/tutorial.js';
 import { sfx, setSoundEnabled } from './ui/audio.js';
@@ -44,7 +44,7 @@ const game = new Game({ config: CONFIG, letterSource: normalSource, dictionary, 
 const ui = { warning: '', shake: false, spinning: false };
 let warnTimer = null;
 
-placeBulbs($('machine'));
+keepBulbsPlaced($('machine'));
 const reels = createReels($('reels'), CONFIG, { onTap: onReelTap });
 const tray = createCoinTray({ tray: $('tray'), pile: $('pile'), balanceEl: $('balance'), config: CONFIG, sfx });
 tray.sync(game.coins);
