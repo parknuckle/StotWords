@@ -3,47 +3,59 @@
 export const CONFIG = {
   reelCount: 6,
 
-  // Shortest word that counts.
-  minWordLength: 2,
+  // ---- economy ----
+  startCoins: 20,
+  pullCost: 1,            // coins per pull
+  maxPulls: 8,            // pulls per puzzle
+  // Coins paid for solving, by how many pulls you used (index 0 = solved after 1 pull).
+  payouts: [31, 28, 25, 22, 19, 16, 13, 10],
+  wrongGuessCostsPull: true,
 
-  // Coin value of each letter (Scrabble-style). The player earns the sum of the
-  // letters actually used in the submitted word.
-  letterValues: {
-    A: 1, E: 1, I: 1, O: 1, U: 1, L: 1, N: 1, R: 1, S: 1, T: 1,
-    B: 2, C: 2, D: 2, F: 2, G: 2, H: 2, M: 2, P: 2, V: 2, W: 2, Y: 2,
-    J: 3, K: 3, Q: 3, X: 3, Z: 3,
-  },
+  // ---- what a reel can land on ----
+  // Rough share of reels that show each kind of face.
+  faceWeights: { letter: 62, plain: 28, action: 10 },
+  minLetters: 2,            // every pull shows at least this many letters
+  maxActions: 1,            // at most this many action symbols per pull
+  hideGuessedLetters: true, // reels don't offer letters you've already tried
 
-  // Relative chance of each letter landing on a reel (roughly Scrabble tile counts).
   letterWeights: {
-    A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9, J: 1, K: 1, L: 4, M: 2,
-    N: 6, O: 8, P: 2, Q: 1, R: 6, S: 4, T: 6, U: 4, V: 2, W: 2, X: 1, Y: 2, Z: 1,
+    A: 8, B: 2, C: 3, D: 4, E: 11, F: 2, G: 2, H: 4, I: 7, J: 1, K: 1, L: 4, M: 3,
+    N: 6, O: 7, P: 2, Q: 1, R: 6, S: 6, T: 7, U: 3, V: 1, W: 2, X: 1, Y: 2, Z: 1,
   },
-
-  // After every spin, make sure at least this many vowels are showing
-  // (only unheld reels are ever changed to do this). Set to 0 to disable.
-  minVowels: 1,
   vowels: 'AEIOU',
 
-  // Word list: one big space-separated file of upper-case words.
-  dictionaryUrl: 'data/words.txt',
+  // Plain symbols do nothing on their own: they just take a letter's place.
+  // Three (or more) of the same one in a pull pays a small bonus.
+  plainSymbols: {
+    cherry:  { name: 'Cherries', weight: 30, triple: { coins: 5 } },
+    diamond: { name: 'Diamonds', weight: 18, triple: { coins: 10 } },
+    bar:     { name: 'Bars',     weight: 24, triple: { freePull: true } },
+    lemon:   { name: 'Lemons',   weight: 28, triple: { coins: 0 } },
+  },
+
+  // Action symbols change the pull they land on.
+  actionSymbols: {
+    seven:     { name: 'Lucky 7',   good: true,  weight: 14, text: 'LUCKY 7! PICK ANY LETTER' },
+    horseshoe: { name: 'Horseshoe', good: true,  weight: 20, text: 'HORSESHOE! A FREE LETTER' },
+    bell:      { name: 'Bell',      good: true,  weight: 26, text: 'BELL! THIS PULL IS FREE' },
+    cat:       { name: 'Black cat', good: false, weight: 20, text: 'BLACK CAT! COSTS AN EXTRA PULL' },
+    ice:       { name: 'Ice',       good: false, weight: 20, text: 'ICE! VOWELS ARE FROZEN' },
+  },
 
   // Visual tuning.
-  maxFallingCoins: 30,   // coins animated per payout (balance still gets the full amount)
-  maxPileCoins: 45,     // coins drawn resting in the tray
+  maxFallingCoins: 30,
+  maxPileCoins: 45,
   spin: { baseMs: 750, staggerMs: 170, fastBaseMs: 260, fastStaggerMs: 60 },
 };
 
-// Repeatable test hands. Load one with ?hand=<name> or give letters directly:
-//   ?hand=CATSOW            first spin shows CATSOW, second spin is random
-//   ?hand=STARKQ-STARED     first spin STARKQ, unheld reels then land on STARED's letters
-// A seed makes random spins repeatable: ?seed=42
-export const TEST_HANDS = {
-  cats: ['CATSOW', 'CATSOW'],
-  tutorial: ['STARKQ', 'STARED'],
-  heavy: ['QUIZJX', 'QUIZKE'],
-  novowel: ['BCDFGH', 'BCDFGH'],
+// Scripted pulls for testing and the tutorial. Each pull is 6 faces: a letter,
+// or a symbol name (cherry, diamond, bar, lemon, seven, horseshoe, bell, cat, ice).
+// From the URL: ?pulls=S,N,cherry,O,horseshoe,T|bell,W,B,lemon,O,A
+// Pick a puzzle with ?puzzle=<id>; make random pulls repeatable with ?seed=42.
+export const TUTORIAL = {
+  puzzleId: 'tutorial',
+  pulls: [
+    ['S', 'N', 'cherry', 'O', 'horseshoe', 'T'],
+    ['bell', 'W', 'lemon', 'B', 'A', 'cherry'],
+  ],
 };
-
-// The scripted hand used by the practice round in the tutorial.
-export const TUTORIAL_HAND = TEST_HANDS.tutorial;

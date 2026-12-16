@@ -112,6 +112,10 @@ export const sfx = {
   },
   // A short shower of coins tipping out of the chute.
   win() { for (let i = 0; i < 5; i++) clink({ pitch: 0.9 + Math.random() * 0.4, vol: 0.05, delay: i * 0.045 + Math.random() * 0.02, ring: 0.7 }); },
+  hit() { [1, 1.25, 1.5].forEach((m, i) => clink({ pitch: 0.8 * m, vol: 0.08, delay: i * 0.07, ring: 1.4 })); },
+  miss() { thunk({ freq: 140, vol: 0.2, len: 0.14 }); },
+  lucky() { [0, 1, 2, 3].forEach((i) => tone({ freq: [784, 988, 1175, 1568][i], type: 'triangle', dur: 0.16, vol: 0.07, delay: i * 0.07 })); },
+  unlucky() { tone({ freq: 330, type: 'triangle', dur: 0.22, vol: 0.08, slide: -120 }); tone({ freq: 220, type: 'triangle', dur: 0.3, vol: 0.08, slide: -90, delay: 0.18 }); },
   error() { tone({ freq: 180, type: 'sawtooth', dur: 0.18, vol: 0.07, slide: -60 }); },
   nope() { tone({ freq: 220, type: 'triangle', dur: 0.08, vol: 0.06 }); },
 };

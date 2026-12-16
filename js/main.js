@@ -1,9 +1,10 @@
-// Wires the game logic to the cabinet UI.
+// Wires the game rules to the cabinet UI.
 
-import { CONFIG, TEST_HANDS, TUTORIAL_HAND } from './config.js';
+import { CONFIG, TUTORIAL } from './config.js';
+import { PUZZLES } from './puzzles.js';
 import { createRng } from './logic/rng.js';
-import { createLetterSource } from './logic/letters.js';
-import { loadDictionary } from './logic/dictionary.js';
+import { createFaceSource } from './logic/faces.js';
+import { createPuzzleSource } from './logic/puzzles.js';
 import { Game, STATES } from './logic/game.js';
 import { keepBulbsPlaced, createReels, renderLed, createLever } from './ui/machine.js';
 import { createCoinTray } from './ui/coins.js';
@@ -15,87 +16,89 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 if (params.has('reset')) clearSave();
 const save = loadSave();
+if (save.coins === null || save.coins === undefined) save.coins = CONFIG.startCoins;
 setSoundEnabled(save.sound);
 
-// ---------- letter sources (normal, test hand, tutorial) ----------
+// ---------- sources ----------
 const rng = createRng(params.get('seed'));
-function parseHandParam() {
-  const h = params.get('hand');
-  if (!h) return null;
-  if (TEST_HANDS[h.toLowerCase()]) return TEST_HANDS[h.toLowerCase()];
-  return h.toUpperCase().split(/[-,]/).filter((x) => /^[A-Z]{6}$/.test(x));
-}
-const makeSource = (script = null) => createLetterSource({
-  weights: CONFIG.letterWeights, vowels: CONFIG.vowels, minVowels: CONFIG.minVowels, rng, script,
+const scriptParam = params.get('pulls')?.split('|').map((p) => p.split(',')) || null;
+const makeFaces = (script = null) => createFaceSource({ config: CONFIG, rng, script });
+const normalFaces = makeFaces(scriptParam);
+const puzzles = createPuzzleSource({
+  puzzles: PUZZLES, rng, seen: save.seenPuzzles || [],
+  onSeen: (ids) => { save.seenPuzzles = ids; writeSave(save); },
 });
-const normalSource = makeSource(parseHandParam());
+if (params.get('puzzle')) puzzles.force(params.get('puzzle'));
 
-// ---------- boot ----------
-let dictionary;
-try {
-  dictionary = await loadDictionary(CONFIG.dictionaryUrl);
-} catch (err) {
-  $('loading').textContent = 'Could not load the word list. Please reload.';
-  throw err;
-}
 $('loading').remove();
 
-const game = new Game({ config: CONFIG, letterSource: normalSource, dictionary, coins: save.coins });
-const ui = { warning: '', shake: false, spinning: false };
-let warnTimer = null;
+const game = new Game({ config: CONFIG, faceSource: normalFaces, puzzleSource: puzzles, coins: save.coins, rng });
+const ui = { spinning: false, flash: '', flashKind: '', freshLetters: new Set(), lost: false };
+let flashTimer = null;
 
 keepBulbsPlaced($('machine'));
 const reels = createReels($('reels'), CONFIG, { onTap: onReelTap });
 const tray = createCoinTray({ tray: $('tray'), pile: $('pile'), balanceEl: $('balance'), config: CONFIG, sfx });
 tray.sync(game.coins);
 const lever = createLever($('lever'), $('leverArm'), {
-  canPull: () => game.canPull && !ui.spinning,
+  canPull: () => game.canPull && !ui.spinning && !tray.busy,
   onPull: () => { sfx.lever(); game.pullLever(); },
   onRefuse: () => sfx.nope(),
 });
 
-function persist() {
-  save.coins = game.coins;
-  writeSave(save);
-}
+function persist() { save.coins = game.coins; writeSave(save); }
 
 // ---------- rendering ----------
 function renderReelFlags() {
   const s = game.state;
+  const p = game.pull;
   for (let i = 0; i < CONFIG.reelCount; i++) {
-    const picked = game.word.includes(i);
-    const resultUsed = game.lastResult?.used?.includes(i);
+    const f = game.reelFaces[i];
+    const inPick = s === STATES.PICK;
+    const pickable = inPick && game.isPickable(i);
+    const frozen = inPick && p?.frozen && f?.type === 'letter' && CONFIG.vowels.includes(f.letter);
+    const isAction = f?.kind === 'action' && [STATES.PICK, STATES.READY].includes(s) && p?.action === f.id;
+    const isTriple = f?.kind === 'plain' && p?.triples?.includes(f.id) && [STATES.PICK, STATES.READY].includes(s);
     reels.setFlags(i, {
-      held: (s === STATES.HOLD_SELECTION || s === STATES.SECOND_SPIN) && game.held[i],
-      picked: s === STATES.SOLVE && picked,
-      dim: (s === STATES.SOLVE && game.word.length > 0 && !picked) || (s === STATES.RESULT && !resultUsed),
+      pickable,
+      frozen,
+      'lit-good': (isAction && CONFIG.actionSymbols[f.id].good) || isTriple,
+      'lit-bad': isAction && !CONFIG.actionSymbols[f.id].good,
+      dim: inPick && !pickable && !isAction && !isTriple,
     });
   }
 }
 
 function render() {
   renderLed($('led'), game, ui);
-  ui.shake = false;
   renderReelFlags();
   lever.setReady(game.canPull && !ui.spinning);
 }
 
-function warn(text) {
-  ui.warning = text;
-  ui.shake = true;
+function flash(text, kind = '', ms = 2200) {
+  ui.flash = text;
+  ui.flashKind = kind;
   render();
-  clearTimeout(warnTimer);
-  warnTimer = setTimeout(() => { ui.warning = ''; if (game.state === STATES.SOLVE) render(); }, 1600);
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { ui.flash = ''; ui.flashKind = ''; ui.freshLetters.clear(); render(); }, ms);
 }
 
 // ---------- game events ----------
 let activeSkip = null;
 game.on(async (e) => {
   switch (e.type) {
+    case 'puzzle':
+      ui.freshLetters.clear();
+      ui.lost = false;
+      break;
     case 'spin': {
       ui.spinning = true;
+      ui.flash = '';
+      tray.sync(e.coins, false);
+      persist();
+      if (e.pull.paid) sfx.coin();
       render();
-      const spin = reels.spin(e.spinning, e.letters, { fast: save.fast, onStop: (i) => sfx.reelStop(i) });
+      const spin = reels.spin(e.faces, { fast: save.fast, onStop: (i) => sfx.reelStop(i) });
       activeSkip = () => reels.finishSpins();
       await spin;
       activeSkip = null;
@@ -103,31 +106,63 @@ game.on(async (e) => {
       game.spinDone();
       break;
     }
-    case 'state':
-      if (e.state !== STATES.SOLVE) ui.warning = '';
-      render();
-      tutorial.update();
+    case 'effects': {
+      const p = e.pull;
+      const notes = [];
+      if (p.action === 'horseshoe' && p.freeLetter) { notes.push(`HORSESHOE! FREE ${p.freeLetter}`); ui.freshLetters.add(p.freeLetter); }
+      if (p.action === 'bell') notes.push('BELL! THIS PULL IS FREE');
+      for (const id of p.triples) {
+        const t = CONFIG.plainSymbols[id];
+        notes.push(t.triple.coins ? `3 ${t.name.toUpperCase()}! +${t.triple.coins} COINS`
+          : t.triple.freePull ? `3 ${t.name.toUpperCase()}! FREE PULL` : `3 ${t.name.toUpperCase()}… SOUR!`);
+      }
+      if (p.action) (CONFIG.actionSymbols[p.action].good ? sfx.lucky : sfx.unlucky)();
+      if (p.bonusCoins) { sfx.win(); tray.payout(p.bonusCoins, game.coins, { fast: save.fast }); }
+      else if (p.refunded) tray.sync(game.coins, false);
+      persist();
+      if (notes.length) flash(notes.join(' · '), 'win', 2600);
       break;
-    case 'hold':
-      sfx.hold(e.held);
-      render();
-      tutorial.update();
+    }
+    case 'nothingToPick':
+      flash('NO LETTERS TO PICK THIS TIME', 'warn');
       break;
-    case 'word':
-      sfx.tap();
-      render();
+    case 'picked':
+      if (e.hit) {
+        ui.freshLetters = new Set([e.letter]);
+        sfx.hit();
+        flash(`YES! ${e.count} ${e.letter}${e.count > 1 ? '’S' : ''}`, 'win');
+      } else {
+        sfx.miss();
+        flash(`NO ${e.letter}`, 'warn');
+      }
       break;
-    case 'invalid':
+    case 'wrongGuess':
       sfx.error();
-      warn({ TOO_SHORT: 'TOO SHORT', NOT_A_WORD: `${e.word} IS NOT A WORD`, NOT_IN_HAND: 'USE THE REEL LETTERS' }[e.reason] || 'TRY AGAIN');
+      flash(game.state === STATES.RESULT ? 'NOT QUITE!' : CONFIG.wrongGuessCostsPull ? 'NOT IT! THAT COST A PULL' : 'NOT IT!', 'warn');
+      break;
+    case 'state':
+      if (e.state === STATES.PICK && game.pull?.wild) setTimeout(openWild, save.fast ? 150 : 600);
+      render();
+      tutorial.update();
       break;
     case 'payout': {
       persist();
-      const amount = e.result.score.total;
-      if (amount > 0) sfx.win();
-      const p = tray.payout(amount, e.coins, { fast: save.fast });
-      activeSkip = () => p.skip();
-      await Promise.all([p.done, new Promise((r) => setTimeout(r, amount ? 400 : 1400))]);
+      const { won, payout } = e.result;
+      ui.flash = '';
+      ui.freshLetters.clear();
+      clearTimeout(flashTimer);
+      ui.lost = !won;
+      render();
+      if (won) {
+        sfx.win();
+        const p = tray.payout(payout, e.coins, { fast: save.fast });
+        activeSkip = () => p.skip();
+        await Promise.all([p.done, wait(900)]);
+      } else {
+        sfx.unlucky();
+        activeSkip = null;
+        await wait(2600);
+      }
       activeSkip = null;
       game.payoutDone();
       break;
@@ -135,6 +170,7 @@ game.on(async (e) => {
     default:
   }
 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Tap anywhere to skip the current spin or coin animation.
 document.addEventListener('pointerdown', (ev) => {
@@ -144,80 +180,78 @@ document.addEventListener('pointerdown', (ev) => {
 
 // ---------- input ----------
 function onReelTap(i) {
-  if (game.state === STATES.HOLD_SELECTION) game.toggleHold(i);
-  else if (game.state === STATES.SOLVE) {
-    const pos = game.word.indexOf(i);
-    if (pos === -1) game.pick(i); else game.unpickAt(pos);
-  }
+  if (game.state !== STATES.PICK) return;
+  if (!game.pick(i)) sfx.nope();
 }
 
-// LED panel: hand tiles, word tiles (tap to remove, drag to reorder), buttons.
-const led = $('led');
-let drag = null;
-led.addEventListener('click', (ev) => {
+$('led').addEventListener('click', (ev) => {
   const act = ev.target.closest('[data-act]')?.dataset.act;
-  if (act === 'clear') game.clearWord();
-  else if (act === 'pass') game.pass();
-  else if (act === 'submit') game.submit();
-  const hand = ev.target.closest('.tile.h');
-  if (hand) {
-    const i = Number(hand.dataset.i);
-    if (game.word.includes(i)) game.unpickAt(game.word.indexOf(i)); else game.pick(i);
-  }
+  if (act === 'skip') game.skipPick();
+  else if (act === 'solve') openSolve();
+  else if (act === 'wild') openWild();
+  else if (act === 'giveup') game.giveUp();
 });
-led.addEventListener('pointerdown', (ev) => {
-  const t = ev.target.closest('.tile.w');
-  if (!t) return;
-  drag = { from: Number(t.dataset.pos), x: ev.clientX, moved: false, el: t, to: null };
-  t.setPointerCapture(ev.pointerId);
+
+// Solve
+const solveModal = $('solveModal');
+function openSolve() {
+  if (!game.canSolve) return;
+  $('solveClue').textContent = game.puzzle.clue;
+  $('solveNote').textContent = game.state === STATES.LAST_CHANCE ? 'Last chance: one free guess.'
+    : CONFIG.wrongGuessCostsPull ? `Worth ${game.currentPayout} coins. A wrong guess costs a pull.` : '';
+  $('solveInput').value = '';
+  solveModal.hidden = false;
+  setTimeout(() => $('solveInput').focus(), 50);
+}
+$('solveForm').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const v = $('solveInput').value.trim();
+  if (!v) return;
+  solveModal.hidden = true;
+  game.solve(v);
 });
-led.addEventListener('pointermove', (ev) => {
-  if (!drag) return;
-  if (Math.abs(ev.clientX - drag.x) > 8) drag.moved = true;
-  if (!drag.moved) return;
-  drag.el.classList.add('dragging');
-  const tiles = [...led.querySelectorAll('.tile.w')];
-  let to = tiles.length;
-  for (let k = 0; k < tiles.length; k++) {
-    const r = tiles[k].getBoundingClientRect();
-    if (ev.clientX < r.left + r.width / 2) { to = k; break; }
-  }
-  tiles.forEach((t, k) => t.classList.toggle('drop-before', k === to && k !== drag.from && k !== drag.from + 1));
-  drag.to = to;
+$('solveCancel').addEventListener('click', () => { solveModal.hidden = true; });
+
+// Lucky 7: pick any letter
+const wildModal = $('wildModal');
+function openWild() {
+  if (game.state !== STATES.PICK || !game.pull?.wild) return;
+  $('wildKeys').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) =>
+    `<button class="key" data-l="${l}" ${game.guessed.has(l) ? 'disabled' : ''}>${l}</button>`).join('');
+  wildModal.hidden = false;
+}
+$('wildKeys').addEventListener('click', (ev) => {
+  const l = ev.target.closest('[data-l]')?.dataset.l;
+  if (!l) return;
+  wildModal.hidden = true;
+  game.pickWild(l);
 });
-led.addEventListener('pointerup', () => {
-  if (!drag) return;
-  const d = drag;
-  drag = null;
-  if (!d.moved) { game.unpickAt(d.from); return; }
-  if (d.to === null) { render(); return; }
-  const to = d.to > d.from ? d.to - 1 : d.to;
-  if (to !== d.from) game.moveLetter(d.from, to); else render();
-});
-led.addEventListener('pointercancel', () => { drag = null; render(); });
+$('wildCancel').addEventListener('click', () => { wildModal.hidden = true; });
 
 document.addEventListener('keydown', (ev) => {
-  if (game.state !== STATES.SOLVE || ev.metaKey || ev.ctrlKey) return;
+  if (ev.metaKey || ev.ctrlKey || !solveModal.hidden || !wildModal.hidden) return;
   const k = ev.key.toUpperCase();
-  if (ev.key === 'Enter') game.submit();
-  else if (ev.key === 'Backspace') game.unpickAt(game.word.length - 1);
-  else if (/^[A-Z]$/.test(k)) {
-    const i = game.letters.findIndex((l, idx) => l === k && !game.word.includes(idx));
-    if (i !== -1) game.pick(i);
-  }
+  if (ev.key === 'Enter' && game.canSolve) { ev.preventDefault(); openSolve(); return; }
+  if (game.state !== STATES.PICK || !/^[A-Z]$/.test(k)) return;
+  const i = game.reelFaces.findIndex((f, idx) => f?.letter === k && game.isPickable(idx));
+  if (i !== -1) game.pick(i);
+  else if (game.pull?.wild) game.pickWild(k);
 });
 
 // ---------- tutorial ----------
 const tutorial = createTutorial({
-  config: CONFIG,
   game,
   els: {
     coach: $('coach'), coachText: $('coachText'), coachNext: $('coachNext'), coachSkip: $('coachSkip'),
-    intro: $('introModal'), introGo: $('introGo'), demoReels: $('demoReels'), demoSum: $('demoSum'),
+    intro: $('introModal'), introGo: $('introGo'), introSkip: $('introSkip'),
   },
-  onStartPractice: () => game.setLetterSource(makeSource(TUTORIAL_HAND)),
+  onStartPractice: () => {
+    game.setFaceSource(makeFaces(TUTORIAL.pulls));
+    puzzles.force(TUTORIAL.puzzleId);
+    render();
+  },
   onFinish: () => {
-    game.setLetterSource(normalSource);
+    game.setFaceSource(normalFaces);
     save.tutorialDone = true;
     writeSave(save);
     render();
@@ -226,7 +260,12 @@ const tutorial = createTutorial({
 $('introSkip').addEventListener('click', () => tutorial.stop());
 
 function startTutorial() {
-  if (game.state !== STATES.READY) game.resetRound();
+  if (ui.spinning || game.state === STATES.RESULT || tray.busy) return;
+  // Leave any puzzle in progress; the practice puzzle comes up on the next pull.
+  game.state = STATES.NEXT_PUZZLE;
+  game.puzzle = null;
+  game.lastResult = null;
+  render();
   tutorial.start();
 }
 
@@ -235,8 +274,7 @@ const settings = $('settingsModal');
 $('optSound').checked = save.sound;
 $('optFast').checked = save.fast;
 $('settingsBtn').addEventListener('click', () => {
-  const midSpin = ui.spinning || game.state === STATES.RESULT;
-  $('optTutorial').disabled = midSpin;
+  $('optTutorial').disabled = ui.spinning || game.state === STATES.RESULT;
   settings.hidden = false;
 });
 $('settingsClose').addEventListener('click', () => { settings.hidden = true; });
@@ -245,19 +283,16 @@ $('optSound').addEventListener('change', (ev) => { save.sound = ev.target.checke
 $('optFast').addEventListener('change', (ev) => { save.fast = ev.target.checked; writeSave(save); });
 $('optTutorial').addEventListener('click', () => { settings.hidden = true; startTutorial(); });
 $('optReset').addEventListener('click', () => {
-  if (!confirm('Reset your coins to 0?')) return;
-  game.coins = 0;
+  if (!confirm(`Reset your coins to ${CONFIG.startCoins}?`)) return;
+  game.coins = CONFIG.startCoins;
   persist();
-  tray.sync(0);
+  tray.sync(game.coins);
 });
-$('helpBtn').addEventListener('click', () => {
-  if (ui.spinning || game.state === STATES.RESULT) return;
-  startTutorial();
-});
+$('helpBtn').addEventListener('click', () => tutorial.showHelp());
 
 // ---------- go ----------
 render();
 if (!save.tutorialDone || params.has('tutorial')) startTutorial();
 
-// Expose for console debugging / playtesting.
-window.slotwords = { game, CONFIG };
+// Exposed for console debugging / playtesting.
+window.slotwords = { game, CONFIG, puzzles };

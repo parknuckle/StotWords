@@ -1,7 +1,7 @@
 // Cabinet rendering: bulbs, reels, LED panel, lever. Reads game state; never changes rules.
 
 import { STATES } from '../logic/game.js';
-import { scoreWord, formatBreakdown } from '../logic/scoring.js';
+import { symbolSvg } from './symbols.js';
 
 // ---------- bulbs ----------
 // Gold marquee bulbs. "frame" and "marquee" are continuous loops around a rounded
@@ -65,11 +65,18 @@ export function keepBulbsPlaced(root) {
 }
 
 // ---------- reels ----------
+export function faceHTML(face) {
+  if (!face) return '<div class="cell"></div>';
+  if (face.type === 'letter') return `<div class="cell"><span class="letter">${face.letter}</span></div>`;
+  return `<div class="cell sym-${face.kind}">${symbolSvg(face.id)}</div>`;
+}
+
 export function createReels(container, config, { onTap }) {
-  const valueOf = (l) => (l ? config.letterValues[l] ?? '' : '');
-  const cell = (l) => `<div class="cell"><span class="letter">${l || ''}</span><span class="val">${valueOf(l)}</span></div>`;
-  const letters = config.letterWeights ? Object.keys(config.letterWeights) : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-  const randomLetter = () => letters[Math.floor(Math.random() * letters.length)];
+  const letters = Object.keys(config.letterWeights);
+  const syms = [...Object.keys(config.plainSymbols), ...Object.keys(config.actionSymbols)];
+  const randomFace = () => (Math.random() < 0.6
+    ? { type: 'letter', letter: letters[Math.floor(Math.random() * letters.length)] }
+    : { type: 'symbol', id: syms[Math.floor(Math.random() * syms.length)], kind: 'plain' });
 
   const reels = [];
   container.innerHTML = '';
@@ -78,37 +85,35 @@ export function createReels(container, config, { onTap }) {
     btn.className = 'reel';
     btn.dataset.i = i;
     btn.setAttribute('aria-label', `Reel ${i + 1}`);
-    btn.innerHTML = `<div class="strip">${cell('')}</div><div class="reel-shade"></div>`;
+    btn.innerHTML = `<div class="strip">${faceHTML(null)}</div><div class="reel-shade"></div><div class="frost"></div>`;
     btn.addEventListener('click', () => onTap(i));
     container.appendChild(btn);
-    reels.push({ el: btn, strip: btn.querySelector('.strip'), letter: '' });
+    reels.push({ el: btn, strip: btn.querySelector('.strip'), face: null });
   }
 
   let running = [];
 
-  function setLetter(i, l) {
-    reels[i].letter = l;
-    reels[i].strip.innerHTML = cell(l);
+  function setFace(i, face) {
+    reels[i].face = face;
+    reels[i].strip.innerHTML = faceHTML(face);
     reels[i].strip.style.transform = '';
-    reels[i].el.setAttribute('aria-label', l ? `Reel ${i + 1}: ${l}, worth ${valueOf(l)}` : `Reel ${i + 1}`);
+    const label = !face ? '' : face.type === 'letter' ? face.letter : (config.plainSymbols[face.id] || config.actionSymbols[face.id]).name;
+    reels[i].el.setAttribute('aria-label', `Reel ${i + 1}${label ? `: ${label}` : ''}`);
   }
 
-  /** Spin the reels flagged in `spinning`, landing on `finals`. Resolves when all stop. */
-  function spin(spinning, finals, { fast = false, onStop = () => {} } = {}) {
+  /** Spin every reel, landing on `finals`. Resolves when all stop. */
+  function spin(finals, { fast = false, onStop = () => {} } = {}) {
     const timing = config.spin;
     running = [];
-    const promises = [];
-    let order = 0;
-    spinning.forEach((on, i) => {
-      if (!on) return;
+    const promises = finals.map((final, i) => {
       const r = reels[i];
-      const k = (fast ? 5 : 12) + order * (fast ? 1 : 3);
-      const seq = [randomLetter(), finals[i]];
-      for (let j = 0; j < k; j++) seq.push(randomLetter());
-      seq.push(r.letter);
+      const k = (fast ? 5 : 12) + i * (fast ? 1 : 3);
+      const seq = [randomFace(), final];
+      for (let j = 0; j < k; j++) seq.push(randomFace());
+      seq.push(r.face);
       const n = seq.length;
-      r.strip.innerHTML = seq.map(cell).join('');
-      const duration = (fast ? timing.fastBaseMs : timing.baseMs) + order * (fast ? timing.fastStaggerMs : timing.staggerMs);
+      r.strip.innerHTML = seq.map(faceHTML).join('');
+      const duration = (fast ? timing.fastBaseMs : timing.baseMs) + i * (fast ? timing.fastStaggerMs : timing.staggerMs);
       const anim = r.strip.animate(
         [
           { transform: `translateY(${(-100 * (n - 1)) / n}%)`, filter: 'blur(0)' },
@@ -119,17 +124,15 @@ export function createReels(container, config, { onTap }) {
         { duration, easing: 'cubic-bezier(.25,.6,.35,1.08)', fill: 'forwards' },
       );
       running.push(anim);
-      order += 1;
-      promises.push(anim.finished.catch(() => {}).then(() => {
+      return anim.finished.catch(() => {}).then(() => {
         anim.cancel();
-        setLetter(i, finals[i]);
-        onStop(i);
-      }));
+        setFace(i, final);
+        onStop(i, final);
+      });
     });
     return Promise.all(promises);
   }
 
-  /** Jump every running spin to its end. */
   function finishSpins() { running.forEach((a) => { try { a.finish(); } catch { /* done */ } }); }
 
   function setFlags(i, flags) {
@@ -137,60 +140,72 @@ export function createReels(container, config, { onTap }) {
     for (const [k, v] of Object.entries(flags)) el.classList.toggle(k, !!v);
   }
 
-  return { setLetter, spin, finishSpins, setFlags, reels };
+  return { setFace, spin, finishSpins, setFlags, reels };
 }
 
 // ---------- LED panel ----------
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function boardHTML(game, ui) {
+  if (!game.puzzle) return '';
+  const words = game.puzzle.answer.split(' ');
+  const longest = Math.max(...words.map((w) => w.length));
+  const size = Math.min(8.4, 74 / longest - 0.7);
+  const tiles = words.map((w) => `<span class="word">${[...w].map((c) => {
+    const shown = game.revealed.has(c);
+    const fresh = shown && ui.freshLetters?.has(c);
+    return `<span class="ptile${shown ? ' on' : ''}${fresh ? ' fresh' : ''}">${shown ? c : ''}</span>`;
+  }).join('')}</span>`).join('');
+  return `<div class="board${ui.lost ? ' lost' : ''}" style="--t:calc(${size.toFixed(2)} * var(--u))">${tiles}</div>`;
+}
+
+function lampsHTML(game) {
+  const n = game.config.maxPulls;
+  const left = game.puzzle ? game.pullsLeft : n;
+  let html = '';
+  for (let k = 0; k < n; k++) html += `<i class="lamp${k < left ? ' lit' : ''}${k < left && left <= 2 ? ' low' : ''}"></i>`;
+  return `<div class="lamps" aria-label="${left} pulls left"><span>PULLS</span>${html}</div>`;
+}
+
 export function renderLed(led, game, ui) {
   const s = game.state;
-  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  const tile = (l, attrs = '', cls = '') =>
-    `<button class="tile ${cls}" ${attrs}>${esc(l)}<span class="tv">${game.config.letterValues[l] ?? ''}</span></button>`;
+  const clue = game.puzzle ? `<div class="clue">${esc(game.puzzle.clue.toUpperCase())}</div>` : '';
+  let msg = '';
+  let sub = '';
+  let buttons = '';
 
-  if (s === STATES.READY || s === STATES.NEXT_ROUND) {
-    led.innerHTML = `<div class="led-msg blink">PULL THE LEVER TO SPIN</div>
-      ${s === STATES.NEXT_ROUND ? '<div class="led-sub">NEW HAND</div>' : ''}`;
-    return;
-  }
-  if (s === STATES.FIRST_SPIN || s === STATES.SECOND_SPIN) {
-    led.innerHTML = `<div class="led-msg">SPINNING…</div><div class="led-sub">${s === STATES.FIRST_SPIN ? 'GOOD LUCK' : 'HELD REELS STAY PUT'}</div>`;
-    return;
-  }
-  if (s === STATES.HOLD_SELECTION) {
-    const anyHeld = game.held.some(Boolean);
-    led.innerHTML = anyHeld
-      ? `<div class="led-msg blink">PULL THE LEVER TO SPIN AGAIN</div><div class="led-sub">GREEN REELS STAY · TAP TO RELEASE</div>`
-      : `<div class="led-msg">TAP REELS TO HOLD</div><div class="led-sub">THEN PULL THE LEVER TO SPIN THE REST</div>`;
-    return;
-  }
-  if (s === STATES.SOLVE) {
-    const msg = ui.warning
-      ? `<div class="led-msg warn">${esc(ui.warning)}</div>`
-      : `<div class="led-msg">BUILD YOUR WORD</div>`;
-    const word = game.word.map((idx, pos) => tile(game.letters[idx], `data-pos="${pos}"`, 'w')).join('');
-    const slots = Array(Math.max(0, game.config.reelCount - game.word.length)).fill('<span class="tile slot"></span>').join('');
-    const hand = game.letters.map((l, i) => tile(l, `data-i="${i}"`, game.word.includes(i) ? 'used h' : 'h')).join('');
-    const preview = game.word.length ? scoreWord(game.currentWord, game.config.letterValues).total : 0;
-    led.innerHTML = `${msg}
-      <div class="tile-row word-row${ui.shake ? ' shake' : ''}">${word}${slots}</div>
-      <div class="tile-row hand-row">${hand}</div>
-      <div class="led-buttons">
-        <button class="led-btn" data-act="clear" ${game.word.length ? '' : 'disabled'}>CLEAR</button>
-        <button class="led-btn" data-act="pass">NO WORD</button>
-        <button class="led-btn primary" data-act="submit" ${game.word.length >= game.config.minWordLength ? '' : 'disabled'}>SUBMIT${preview ? ` · ${preview}` : ''}</button>
-      </div>`;
-    return;
-  }
-  if (s === STATES.RESULT) {
-    const r = game.lastResult;
-    if (!r.word) {
-      led.innerHTML = `<div class="led-msg">NO WORD THIS TIME</div><div class="led-sub">NO COINS LOST · TRY A NEW HAND</div>`;
+  if (s === STATES.NEXT_PUZZLE) {
+    if (!game.puzzle) {
+      led.innerHTML = `<div class="led-msg blink">PULL THE LEVER TO START</div>
+        <div class="led-sub">EACH PULL COSTS ${game.config.pullCost} COIN · SOLVE IN FEWER PULLS FOR MORE COINS</div>`;
       return;
     }
-    led.innerHTML = `<div class="tile-row">${[...r.word].map((l) => tile(l, 'tabindex="-1"')).join('')}</div>
-      <div class="breakdown">${esc(formatBreakdown(r.score))}</div>
-      <div class="led-msg win">+${r.score.total} COINS</div>`;
+    msg = '<div class="led-msg blink">PULL FOR A NEW PUZZLE</div>';
+  } else if (s === STATES.SPINNING) {
+    msg = `<div class="led-msg">${game.pull?.onTheHouse ? 'ON THE HOUSE! SPINNING…' : 'SPINNING…'}</div>`;
+  } else if (s === STATES.PICK) {
+    const head = ui.flash || (game.pull?.action ? game.config.actionSymbols[game.pull.action].text : '');
+    msg = head ? `<div class="led-msg ${ui.flashKind || (game.pull?.action && !game.config.actionSymbols[game.pull.action].good ? 'warn' : 'win')}">${esc(head)}</div>` : '';
+    sub = game.pull?.wild ? 'PICK ANY LETTER — OR A LETTER ON THE REELS' : 'TAP ONE LETTER ON THE REELS';
+    buttons = `<button class="led-btn" data-act="skip">SKIP</button>${game.pull?.wild ? '<button class="led-btn" data-act="wild">ANY LETTER</button>' : ''}<button class="led-btn primary" data-act="solve">SOLVE</button>`;
+  } else if (s === STATES.READY) {
+    msg = ui.flash ? `<div class="led-msg ${ui.flashKind || ''}">${esc(ui.flash)}</div>` : '<div class="led-msg blink">PULL THE LEVER</div>';
+    sub = `SOLVE NOW FOR ${game.currentPayout} COINS`;
+    buttons = '<button class="led-btn primary" data-act="solve">SOLVE</button>';
+  } else if (s === STATES.LAST_CHANCE) {
+    msg = `<div class="led-msg warn">${esc(ui.flash || 'OUT OF PULLS! LAST CHANCE')}</div>`;
+    sub = 'ONE FREE GUESS';
+    buttons = '<button class="led-btn" data-act="giveup">GIVE UP</button><button class="led-btn primary" data-act="solve">SOLVE</button>';
+  } else if (s === STATES.RESULT) {
+    const r = game.lastResult;
+    msg = r.won
+      ? `<div class="led-msg win">SOLVED IN ${r.pullsUsed} PULL${r.pullsUsed === 1 ? '' : 'S'}! +${r.payout} COINS</div>`
+      : '<div class="led-msg warn">SO CLOSE! HERE’S THE ANSWER</div>';
   }
+
+  led.innerHTML = `${clue}${boardHTML(game, ui)}${lampsHTML(game)}
+    <div class="led-status">${msg}${sub ? `<div class="led-sub">${sub}</div>` : ''}</div>
+    ${buttons ? `<div class="led-buttons">${buttons}</div>` : ''}`;
 }
 
 // ---------- lever ----------

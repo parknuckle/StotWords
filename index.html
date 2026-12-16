@@ -100,13 +100,43 @@
   <div class="modal" id="introModal" hidden>
     <div class="card">
       <h2>How SlotWords works</h2>
-      <p>Pull the lever, hold the letters you like, pull again, then make a word.</p>
-      <p>The small brown number on each reel is that letter's <b>coin value</b>, like Scrabble letter values.</p>
-      <div class="demo-reels" id="demoReels"></div>
-      <p class="demo-sum" id="demoSum"></p>
-      <p class="small">Only the letters you use in your word pay out. Unused letters earn nothing.</p>
-      <button class="pill-btn big" id="introGo">Try a practice round</button>
-      <button class="link-btn" id="introSkip">Skip tutorial</button>
+      <p>Solve the puzzle on the marquee. Each pull of the lever costs <b>1 coin</b>, and you get <b>8 pulls</b>.</p>
+      <p>After each pull, <b>tap one letter</b> on the reels to try it in the puzzle. Solve it in fewer pulls to win more coins.</p>
+      <div class="legend">
+        <div class="legend-head">Lucky symbols</div>
+        <div class="legend-row"><span class="li" data-sym="seven"></span><b>Lucky 7</b> pick any letter</div>
+        <div class="legend-row"><span class="li" data-sym="horseshoe"></span><b>Horseshoe</b> a free letter</div>
+        <div class="legend-row"><span class="li" data-sym="bell"></span><b>Bell</b> this pull is free</div>
+        <div class="legend-head">Unlucky symbols</div>
+        <div class="legend-row"><span class="li" data-sym="cat"></span><b>Black cat</b> costs an extra pull</div>
+        <div class="legend-row"><span class="li" data-sym="ice"></span><b>Ice</b> vowels are frozen</div>
+        <div class="legend-head">Blanks</div>
+        <div class="legend-row"><span class="li" data-sym="cherry"></span><span class="li" data-sym="diamond"></span><span class="li" data-sym="bar"></span><span class="li" data-sym="lemon"></span>do nothing, but 3 alike pay a bonus</div>
+      </div>
+      <button class="pill-btn big" id="introGo">Try a practice puzzle</button>
+      <button class="link-btn" id="introSkip">Skip</button>
+    </div>
+  </div>
+
+  <div class="modal" id="solveModal" hidden>
+    <form class="card led-card" id="solveForm" autocomplete="off">
+      <h2>Solve it</h2>
+      <p class="solve-clue" id="solveClue"></p>
+      <input id="solveInput" class="solve-input" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Type the answer">
+      <p class="small" id="solveNote"></p>
+      <div class="card-buttons">
+        <button type="button" class="link-btn" id="solveCancel">Cancel</button>
+        <button type="submit" class="pill-btn">Solve</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal" id="wildModal" hidden>
+    <div class="card led-card">
+      <h2>Lucky 7!</h2>
+      <p>Pick any letter.</p>
+      <div class="keys" id="wildKeys"></div>
+      <button type="button" class="link-btn" id="wildCancel">Back to the reels</button>
     </div>
   </div>
 
@@ -116,12 +146,12 @@
       <label class="row"><span>Sound</span><input type="checkbox" id="optSound"></label>
       <label class="row"><span>Quick animations</span><input type="checkbox" id="optFast"></label>
       <button class="pill-btn" id="optTutorial">Replay tutorial</button>
-      <button class="link-btn danger" id="optReset">Reset coins to 0</button>
+      <button class="link-btn danger" id="optReset">Reset coins</button>
       <button class="pill-btn" id="settingsClose">Done</button>
     </div>
   </div>
 
-  <div class="loading" id="loading">Loading words…</div>
+  <div class="loading" id="loading">Loading…</div>
 
   <script type="module" src="js/main.js"></script>
 </body>

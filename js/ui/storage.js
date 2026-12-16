@@ -1,5 +1,5 @@
-const KEY = 'slotwords.v1';
-const DEFAULTS = { coins: 0, tutorialDone: false, sound: true, fast: false };
+const KEY = 'slotwords.v2';
+const DEFAULTS = { coins: null, tutorialDone: false, sound: true, fast: false, seenPuzzles: [] };
 
 export function loadSave() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }

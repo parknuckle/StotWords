@@ -348,7 +348,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   align-items: stretch;
   padding: calc(1 * var(--u)) calc(1 * var(--u)) 0;
 }
-.tray { position: relative; min-height: calc(36 * var(--u)); }
+.tray { position: relative; isolation: isolate; min-height: calc(36 * var(--u)); }
 .chute {
   position: absolute; left: 50%; top: calc(-1.5 * var(--u)); transform: translateX(-50%);
   width: calc(30 * var(--u)); height: calc(17 * var(--u)); z-index: 5;
@@ -507,3 +507,82 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .corner-btn.left { left: calc(.6 * var(--u)); }
   .corner-btn.right { right: calc(.6 * var(--u)); }
 }
+
+/* ================= puzzle mode ================= */
+.clue {
+  font-size: calc(3.7 * var(--u)); letter-spacing: calc(.12 * var(--u)); line-height: 1.25;
+  color: #ffe9a0; text-shadow: 0 0 calc(1 * var(--u)) rgba(255,200,60,.7);
+  max-width: 100%;
+}
+.board {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: calc(1 * var(--u)) calc(3 * var(--u));
+  max-width: 100%;
+}
+.word { display: flex; gap: calc(.7 * var(--u)); }
+.ptile {
+  width: var(--t); height: calc(var(--t) * 1.22);
+  display: grid; place-items: center;
+  border-radius: calc(.8 * var(--u));
+  background: linear-gradient(180deg, #0f3412, #082009);
+  border: calc(.3 * var(--u)) solid rgba(109,255,106,.55);
+  box-shadow: inset 0 calc(.4 * var(--u)) calc(.8 * var(--u)) rgba(0,0,0,.6);
+  font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: calc(var(--t) * .72);
+  color: #eaffe6; text-shadow: 0 0 calc(1 * var(--u)) var(--led);
+}
+.ptile.on { background: linear-gradient(180deg, #1d6a20, #0f4012); border-color: var(--led); }
+.ptile.fresh { animation: tileflip .5s ease-out; background: linear-gradient(180deg, #fff6a8, #ffd23f); color: #3a1a00; text-shadow: none; border-color: #fff36b; }
+@keyframes tileflip { 0% { transform: rotateX(90deg); } 60% { transform: rotateX(-15deg); } 100% { transform: none; } }
+.board.lost .ptile.on { border-color: #ffd34d; color: #ffe9a0; text-shadow: 0 0 calc(1 * var(--u)) #ffb000; }
+
+.lamps { display: flex; align-items: center; gap: calc(1 * var(--u)); font-size: calc(2.8 * var(--u)); color: #b8ffb5; letter-spacing: calc(.15 * var(--u)); }
+.lamps span { margin-right: calc(.6 * var(--u)); }
+.lamp {
+  width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); border-radius: 50%;
+  background: #2a1a05; box-shadow: inset 0 calc(.3 * var(--u)) calc(.6 * var(--u)) #000;
+}
+.lamp.lit { background: radial-gradient(circle at 40% 35%, #fff 0 15%, #ffe066 35%, #f0a000 75%); box-shadow: 0 0 calc(1.4 * var(--u)) rgba(255,200,60,.9); }
+.lamp.lit.low { background: radial-gradient(circle at 40% 35%, #fff 0 15%, #ff8a6a 35%, #e0141b 75%); box-shadow: 0 0 calc(1.4 * var(--u)) rgba(255,70,50,.9); animation: ledblink 1s steps(2) infinite; }
+.led-status { display: flex; flex-direction: column; align-items: center; gap: calc(.6 * var(--u)); min-height: calc(9 * var(--u)); justify-content: center; }
+.led-status .led-msg { font-size: calc(4.6 * var(--u)); }
+.led-status .led-msg.win { font-size: calc(4.8 * var(--u)); }
+
+/* reel faces */
+.cell .sym { width: 74%; height: 62%; transform: translateY(-4%); filter: drop-shadow(0 calc(.3 * var(--u)) calc(.3 * var(--u)) rgba(0,0,0,.35)); }
+.reel.pickable { animation: pickpulse 1.2s ease-in-out infinite; }
+@keyframes pickpulse { 50% { box-shadow: inset 0 0 0 calc(.6 * var(--u)) #fff36b, 0 0 calc(3 * var(--u)) rgba(255,230,80,.9); } }
+.reel.pickable .letter { color: #000; }
+.reel.dim { opacity: .45; }
+.reel.lit-good { box-shadow: inset 0 0 0 calc(.6 * var(--u)) #fff36b, 0 0 calc(3.5 * var(--u)) rgba(255,220,60,.95); }
+.reel.lit-bad { box-shadow: inset 0 0 0 calc(.6 * var(--u)) #ff5a5a, 0 0 calc(3.5 * var(--u)) rgba(255,60,40,.95); }
+.frost { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.75), rgba(190,235,255,.55) 45%, rgba(120,200,240,.6));
+  box-shadow: inset 0 0 calc(2 * var(--u)) #fff; }
+.reel.frozen .frost { opacity: .85; }
+
+/* coach that leaves the lever visible */
+.coach.left { left: 10px; transform: none; width: min(64vw, 300px); }
+.coach.bottom { }
+
+/* modals for solve / lucky 7 / legend */
+.led-card { background: linear-gradient(180deg, #0f2a12, #04100a); color: #d8ffd5; border-color: var(--gold-2); }
+.led-card h2 { color: #ffd23f; }
+.solve-clue { color: #ffe9a0; font-family: 'Russo One', sans-serif; }
+.solve-input {
+  width: 100%; padding: 12px; border-radius: 10px; border: 2px solid var(--led);
+  background: #020a03; color: #eaffe6; font-family: 'Archivo Black', sans-serif; font-size: 20px; letter-spacing: 2px; text-transform: uppercase;
+  outline: none; box-shadow: 0 0 10px rgba(109,255,106,.4);
+}
+.card-buttons { display: flex; justify-content: space-between; align-items: center; }
+.led-card .small { color: #a8d8a5; }
+.keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.key {
+  padding: 10px 0; border-radius: 8px; border: 2px solid var(--led); background: rgba(40,140,40,.2);
+  color: #eaffe6; font-family: 'Archivo Black', sans-serif; font-size: 18px;
+}
+.key:disabled { opacity: .2; }
+.legend { display: flex; flex-direction: column; gap: 4px; background: #fbf1dc; border-radius: 12px; padding: 10px 12px; }
+.legend-head { font-family: 'Russo One', sans-serif; font-size: 12px; color: #8a5a2a; letter-spacing: .5px; margin-top: 4px; text-transform: uppercase; }
+.legend-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.legend-row b { min-width: 76px; }
+.li { width: 26px; height: 26px; flex: none; display: grid; place-items: center; }
+.li .sym { width: 26px; height: 26px; }
