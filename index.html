@@ -315,14 +315,15 @@ function celebrate(crowd,final=false){
  noise.connect(filter).connect(gain).connect(fxBus);noise.start()
  for(let j=0;j<22;j++)tone(360+Math.random()*350,.6,.009,Math.random()*length*.65,fxBus,850+Math.random()*400)
 }
-function save(){try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
+const tutorialTest=new URLSearchParams(location.search).get('tutorial')==='1'
+function save(){if(tutorialTest)return;try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
 function phrase(){return puzzles[s.id][1]}
 function go(phase){draft='';document.body.classList.remove('flash');s.phase=phase;render()}
 let guided=true
-try{guided=localStorage.getItem('slotwords.guide')!=='off'}catch{}
+if(!tutorialTest)try{guided=localStorage.getItem('slotwords.guide')!=='off'}catch{}
 function setGuide(on){
  guided=on
- try{localStorage.setItem('slotwords.guide',on?'on':'off')}catch{}
+ if(!tutorialTest)try{localStorage.setItem('slotwords.guide',on?'on':'off')}catch{}
 }
 function lesson(){
  const step=s.phase==='spin'&&s.offer?'offer':s.phase
@@ -487,7 +488,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Backspace')edit(false)
  else if(e.key==='Enter'){e.preventDefault();guess()}
 })
-try{s=JSON.parse(localStorage.getItem('slotwords.show1'))}catch{}
+if(!tutorialTest)try{s=JSON.parse(localStorage.getItem('slotwords.show1'))}catch{}
 // Old saves used the first ten puzzles in order. Preserve the current board.
 if(s&&!s.deck){
  s.id=s.n
