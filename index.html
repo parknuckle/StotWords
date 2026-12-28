@@ -76,6 +76,7 @@ main:has(.row){gap:8px} #panel:has(.row) p{font-size:14px;margin:6px auto;min-he
 <p>Round ten doubles all payouts up to $40,000. Your best final bank and shuffled phrase queue are saved on this device. Play through all 110 before they repeat.</p>
 <p>Each letter costs $1,000, even a miss. One purchase reveals every match. Spend your offer first, then your bank. Tap Solve for free and type only the missing letters. Green tiles are locked. Two wrong solves end the round.</p>
 <p>Win to bank your leftover offer. Lose and you keep only your unspent bank. All money is fictional.</p>
+<button class="wide" id="guideToggle" onclick="toggleGuide();help.close()"></button>
 <button class="wide primary" onclick="help.close()">Got it</button>
 <button class="link" onclick="if(confirm('Restart all ten rounds?')){help.close();start()}">Restart game</button></dialog>
 <dialog id="audio"><h2>Sound settings</h2>
@@ -214,6 +215,7 @@ function shuffle(ids){
 // Draw on entry, so restarting never burns the unseen part of a game.
 function start(){round(0,0)}
 function round(n,bank){
+ if(n===1&&guided)setGuide(false)
  const recent=s?.recent||[]
  const deck=s?.deck||[]
  if(!deck.length){
@@ -306,7 +308,20 @@ function celebrate(crowd,final=false){
 function save(){try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
 function phrase(){return puzzles[s.id][1]}
 function go(phase){draft='';document.body.classList.remove('flash');s.phase=phase;render()}
+let guided=true
+try{guided=localStorage.getItem('slotwords.guide')!=='off'}catch{}
+function setGuide(on){
+ guided=on
+ try{localStorage.setItem('slotwords.guide',on?'on':'off')}catch{}
+}
+function toggleGuide(){
+ setGuide(!guided)
+ if(!busy)render()
+}
 function render(message=''){
+ const teach=guided&&s.n===0
+ $('guideToggle').textContent='Round 1 tutorial · '+(guided?'On':'Off')
+
  document.body.classList.toggle('finale',finale())
  save()
  const end=s.phase==='result', machine=s.phase==='spin',total=s.bank+s.offer
@@ -318,23 +333,28 @@ function render(message=''){
    const j=fixed?-1:pos++
    return '<i class="'+(fixed?'fixed':solving&&j===draft.length?'cursor':'')+'">'+(fixed?l:solving?draft[j]||'':'')+'</i>'
  }
- $('stage').innerHTML='<small>Round '+(s.n+1)+' / '+puzzles.length+'</small>'+puzzles[s.id][0]+'<div class="board">'+phrase().split(' ').map(w=>'<div class="word">'+[...w].map(tile).join('')+'</div>').join('')+'</div>'
+ $('stage').innerHTML='<small>Round '+(s.n+1)+' / '+rounds+(teach?' · Tutorial':'')+'</small>'+puzzles[s.id][0]+'<div class="board">'+phrase().split(' ').map(w=>'<div class="word">'+[...w].map(tile).join('')+'</div>').join('')+'</div>'
  $('panel').className=solving?'free':''
  if(solving||s.phase==='buy'){
    $('stats').innerHTML=[['Bank',money(s.bank)],['Round cash',money(s.offer)],['Letter picks',total/1000]].map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('')
  }
  let html=''
  if(s.phase==='intro'){
- html=(finale()?'<h2>★ Double jackpot ★</h2><p>Every offer doubles this round. Letters still cost $1,000.</p>':'<h2>How many letters will it take?</h2><p>Spin for your budget. Each letter costs $1,000 and reveals every match.</p>')+button('Play the slots  →',"go('spin')")+'<p>3 free pulls • Top offer '+money(payouts()[6])+'</p>'+(s.best===null?'':'<small>Personal best · '+money(s.best)+'</small>')
+ html=(teach?'<h2>Welcome to SlotWords!</h2><p>Use the category above to guess the hidden phrase. First, play the slots to earn money for letters.</p>':finale()?'<h2>★ Double jackpot ★</h2><p>Every offer doubles this round. Letters still cost $1,000.</p>':'<h2>How many letters will it take?</h2><p>Spin for your budget. Each letter costs $1,000 and reveals every match.</p>')+button('Play the slots  →',"go('spin')")+'<p>3 free pulls • Top offer '+money(payouts()[6])+'</p>'+(s.best===null?'':'<small>Personal best · '+money(s.best)+'</small>')
+ if(teach)html+=button('Skip tutorial','toggleGuide()','link')
  }else if(machine){
  const paid=s.pulls>=3,can=s.pulls<5&&(!paid||s.bank>=2000)
  html=(finale()?'<small>Double payouts • $40,000 jackpot</small>':'')+'<div class="reels">'+[0,1,2].map(j=>'<div class="reel"><b>'+(s.offer?symbols[payouts().indexOf(s.offer)]:['♥','7','★'][j])+'</b></div>').join('')+'</div>'
  html+=s.offer?(s.offer===payouts()[6]?'<small>★ JACKPOT ★</small>':'')+'<div class="amount">'+money(s.offer)+'</div><small>'+s.offer/1000+' letter picks</small>'+button('Take '+money(s.offer),"go('buy')"):'<h2>Every spin wins</h2>'
  if(can)html+=button(paid?'Spin again · $2,000 from bank':(s.pulls?'Spin again':'Spin')+' · '+(3-s.pulls)+' free left','spin()',s.offer?'wide':'primary wide')
- html+='<p>'+(!can?'No pulls left. Take your offer to play.':s.offer?'Another spin replaces this offer.'+(paid?' '+(5-s.pulls)+' paid pulls left.':''):'Keep the payout or risk it for a bigger one.')+'</p>'
+ if(teach)html+='<p>'+(!s.offer?'Tap Spin. You get three free tries, but only the latest offer counts.':can?'Take this offer to buy letters, or spin again. You could win less!':'Take your offer to start the puzzle.')+'</p>'
+ else html+='<p>'+(!can?'No pulls left. Take your offer to play.':s.offer?'Another spin replaces this offer.'+(paid?' '+(5-s.pulls)+' paid pulls left.':''):'Keep the payout or risk it for a bigger one.')+'</p>'
  }else if(s.phase==='buy'||solving){
  html='<div class="mode">'+(solving?'SOLVE · FREE':'BUY · $1,000 PER LETTER')+'</div>'
- html+='<p>'+(message||(solving?'Type only the blanks. '+(2-s.miss)+' solve '+(s.miss?'try':'tries')+' left.':!total?'Out of cash. Solve for free.':s.offer?'Tap to buy every match. Misses cost too.':'Next purchase uses your bank.'))+'</p>'
+ if(teach){
+ const tip=solving?(draft.length===pos?'Check the board, then submit.': 'Fill the blanks in order. Skip green letters. '+(2-s.miss)+' tries left.') : !total?'Tap Solve to finish for free.':s.used?'Buy another or tap Solve to save what’s left.':'Tap a letter to reveal every match. Even a miss costs $1,000.'
+ html+='<p>'+(message?message+' ':'')+tip+'</p>'
+ }else html+='<p>'+(message||(solving?'Type only the blanks. '+(2-s.miss)+' solve '+(s.miss?'try':'tries')+' left.':!total?'Out of cash. Solve for free.':s.offer?'Tap to buy every match. Misses cost too.':'Next purchase uses your bank.'))+'</p>'
  html+=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=>'<div class="row">'+[...row].map(l=>{
  const off=solving?draft.length===pos:s.used.includes(l)||!total
  return '<button '+(off?'disabled ':'')+(!solving&&s.used.includes(l)&&phrase().includes(l)?'class="hit" ':'')+'onclick="key(this.textContent)">'+l+'</button>'
@@ -347,6 +367,7 @@ function render(message=''){
  if(finale()){
    html+='<div class="closing"><small>★ Show complete ★</small><div class="amount">'+money(s.bank)+'</div><small>Final bank</small><h2>'+(s.record?'New personal best!':'Personal best · '+money(s.best))+'</h2><p>Thanks for playing SlotWords!<br>More puzzles coming soon.</p></div>'+button('Play another 10','start()')
  }else{
+   if(teach)html+='<p>'+(s.won?'Unused prize money goes into your bank.':'The offer is gone, but you can keep playing.')+' Use banked cash for letters or $2,000 extra spins.</p>'
    html+='<div class="amount">'+money(s.bank)+'</div><small>Bank carried forward</small>'+button('Next round  →','round(s.n+1,s.bank)')
  }
  }
