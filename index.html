@@ -60,6 +60,10 @@ i.cursor{outline:3px solid #ffc041;box-shadow:0 0 15px gold}
 @keyframes shine{to{box-shadow:0 0 28px #ffae49}}
 }
 main:has(.row){gap:8px} #panel:has(.row) p{font-size:14px;margin:6px auto;min-height:41px;display:grid;place-items:center} main:has(.row) .board{gap:8px 15px;margin-top:10px} main:has(.row) .stats{padding:5px 0} @media(max-height:760px){main:has(.row) .stage:before,main:has(.row) .stage:after{height:18px}main:has(.row){padding-bottom:env(safe-area-inset-bottom,0px)}}
+.closing{padding:18px 8px 4px;background:radial-gradient(ellipse at top,#8f3033,#390e21);border:1px solid #d99943;border-radius:20px;margin:12px 0}
+.closing .amount{font-size:46px}
+.finale .frame{box-shadow:0 0 21px #ffad4966}
+.finale .stage{background:radial-gradient(ellipse at top,#63336e,#29143d)}
 </style>
 <main>
 <header><button onclick="help.showModal()" aria-label="How to play">?</button><h1>SlotWords</h1><button id="sound" aria-label="Sound settings">♫</button></header>
@@ -69,6 +73,7 @@ main:has(.row){gap:8px} #panel:has(.row) p{font-size:14px;margin:6px auto;min-he
 </main>
 <dialog id="help"><h2>Spin &amp; solve</h2>
 <p>Finish ten phrases with the biggest bank. Every pull wins. Keep an offer or risk replacing it. After three free pulls, up to two more cost $2,000 each from your bank.</p>
+<p>Round ten doubles all payouts up to $40,000. Your best final bank and shuffled phrase queue are saved on this device. Play through all 110 before they repeat.</p>
 <p>Each letter costs $1,000, even a miss. One purchase reveals every match. Spend your offer first, then your bank. Tap Solve for free and type only the missing letters. Green tiles are locked. Two wrong solves end the round.</p>
 <p>Win to bank your leftover offer. Lose and you keep only your unspent bank. All money is fictional.</p>
 <button class="wide primary" onclick="help.close()">Got it</button>
@@ -88,7 +93,107 @@ const puzzles=[
  ['Before and after','HOT DOG DAYS OF SUMMER'],
  ['In the kitchen','EVERYTHING BUT THE KITCHEN SINK'],
  ['Famous saying','THE EARLY BIRD CATCHES THE WORM'],
- ['Grand finale • Good advice','NEVER PUT ALL YOUR EGGS IN ONE BASKET']
+ ['Good advice','NEVER PUT ALL YOUR EGGS IN ONE BASKET'],
+ ["Famous saying", "A STITCH IN TIME SAVES NINE"],
+ ["Famous saying", "A PENNY SAVED IS A PENNY EARNED"],
+ ["Famous saying", "BIRDS OF A FEATHER FLOCK TOGETHER"],
+ ["Famous saying", "WHERE THERE IS SMOKE THERE IS FIRE"],
+ ["Famous saying", "TWO HEADS ARE BETTER THAN ONE"],
+ ["Famous saying", "PRACTICE MAKES PERFECT"],
+ ["Famous saying", "A PICTURE IS WORTH A THOUSAND WORDS"],
+ ["Famous saying", "EASY COME EASY GO"],
+ ["Famous saying", "GREAT MINDS THINK ALIKE"],
+ ["Famous saying", "TIME FLIES WHEN YOU ARE HAVING FUN"],
+ ["Everyday expression", "ONCE IN A BLUE MOON"],
+ ["Everyday expression", "THE BALL IS IN YOUR COURT"],
+ ["Everyday expression", "BREAK THE ICE"],
+ ["Everyday expression", "UNDER THE WEATHER"],
+ ["Everyday expression", "THE BEST OF BOTH WORLDS"],
+ ["Everyday expression", "LET THE CAT OUT OF THE BAG"],
+ ["Everyday expression", "HIT THE NAIL ON THE HEAD"],
+ ["Everyday expression", "A BLESSING IN DISGUISE"],
+ ["Everyday expression", "RIGHT UNDER YOUR NOSE"],
+ ["Everyday expression", "THE ELEPHANT IN THE ROOM"],
+ ["On the menu", "CHICKEN AND WAFFLES"],
+ ["On the menu", "FISH AND CHIPS"],
+ ["On the menu", "CHOCOLATE CHIP COOKIES"],
+ ["On the menu", "GRILLED CHEESE SANDWICH"],
+ ["On the menu", "SPAGHETTI AND MEATBALLS"],
+ ["On the menu", "STRAWBERRY SHORTCAKE"],
+ ["On the menu", "FRESHLY SQUEEZED ORANGE JUICE"],
+ ["On the menu", "MACARONI AND CHEESE"],
+ ["On the menu", "CINNAMON FRENCH TOAST"],
+ ["On the menu", "HOT FUDGE SUNDAE"],
+ ["Around the house", "A SQUEAKY FLOORBOARD"],
+ ["Around the house", "THE KITCHEN JUNK DRAWER"],
+ ["Around the house", "A FRESH COAT OF PAINT"],
+ ["Around the house", "WASHER AND DRYER"],
+ ["Around the house", "KEYS ON THE COUNTER"],
+ ["Around the house", "A LEAKY FAUCET"],
+ ["Around the house", "THE BACK PORCH SWING"],
+ ["Around the house", "AN OLD FAMILY PHOTO"],
+ ["Around the house", "A BASKET OF LAUNDRY"],
+ ["Around the house", "A COZY READING NOOK"],
+ ["On the road", "BUMPER TO BUMPER TRAFFIC"],
+ ["On the road", "A FORK IN THE ROAD"],
+ ["On the road", "CRUISE CONTROL"],
+ ["On the road", "THE FAST LANE"],
+ ["On the road", "NO PARKING ANY TIME"],
+ ["On the road", "REST AREA AHEAD"],
+ ["On the road", "FULL TANK OF GAS"],
+ ["On the road", "ROADSIDE ATTRACTION"],
+ ["On the road", "TAKE THE NEXT EXIT"],
+ ["On the road", "A LONG AND WINDING ROAD"],
+ ["Places in America", "THE GRAND CANYON"],
+ ["Places in America", "GOLDEN GATE BRIDGE"],
+ ["Places in America", "THE FLORIDA KEYS"],
+ ["Places in America", "NIAGARA FALLS"],
+ ["Places in America", "THE FINGER LAKES"],
+ ["Places in America", "MOUNT RUSHMORE"],
+ ["Places in America", "THE LAS VEGAS STRIP"],
+ ["Places in America", "THE ROCKY MOUNTAINS"],
+ ["Places in America", "STATUE OF LIBERTY"],
+ ["Places in America", "THE GREAT LAKES"],
+ ["At the movies", "A DOUBLE FEATURE"],
+ ["At the movies", "LIGHTS CAMERA ACTION"],
+ ["At the movies", "BUTTERED POPCORN"],
+ ["At the movies", "A SURPRISE ENDING"],
+ ["At the movies", "ROLL THE CREDITS"],
+ ["At the movies", "TWO TICKETS PLEASE"],
+ ["At the movies", "BEHIND THE SCENES"],
+ ["At the movies", "THE SILVER SCREEN"],
+ ["At the movies", "A STANDING OVATION"],
+ ["At the movies", "BASED ON A TRUE STORY"],
+ ["Before and after", "ICE CREAM CONE OF SILENCE"],
+ ["Before and after", "COFFEE TABLE TENNIS"],
+ ["Before and after", "ROCKING CHAIR LIFT"],
+ ["Before and after", "BIRTHDAY PARTY ANIMAL"],
+ ["Before and after", "SWEET TOOTH FAIRY"],
+ ["Before and after", "FULL MOON WALK"],
+ ["Before and after", "CREDIT CARD TRICK"],
+ ["Before and after", "TENNIS BALL OF YARN"],
+ ["Before and after", "MOVIE STAR GAZING"],
+ ["Before and after", "FRONT DOOR PRIZE"],
+ ["In the great outdoors", "A WALK IN THE PARK"],
+ ["In the great outdoors", "A PICNIC BY THE LAKE"],
+ ["In the great outdoors", "FISHING FROM THE DOCK"],
+ ["In the great outdoors", "A TRAIL THROUGH THE WOODS"],
+ ["In the great outdoors", "A SKY FULL OF STARS"],
+ ["In the great outdoors", "ROASTING MARSHMALLOWS"],
+ ["In the great outdoors", "CAMPING UNDER THE STARS"],
+ ["In the great outdoors", "A BREATH OF FRESH AIR"],
+ ["In the great outdoors", "A RAINBOW AFTER THE STORM"],
+ ["In the great outdoors", "THE SOUND OF WAVES"],
+ ["Things people say", "ARE WE THERE YET"],
+ ["Things people say", "I WAS JUST THINKING ABOUT YOU"],
+ ["Things people say", "LONG TIME NO SEE"],
+ ["Things people say", "KEEP THE CHANGE"],
+ ["Things people say", "WHAT ARE THE ODDS"],
+ ["Things people say", "THAT RINGS A BELL"],
+ ["Things people say", "I WILL BE RIGHT BACK"],
+ ["Things people say", "YOU CAN SAY THAT AGAIN"],
+ ["Things people say", "SO FAR SO GOOD"],
+ ["Things people say", "SLEEP TIGHT"]
 ]
 const awards=[2000,4000,6000,8000,10000,15000,20000]
 const symbols=['♥','♣','♦','♠','★','✦','7']
@@ -96,10 +201,40 @@ const money=n=>'$'+n.toLocaleString('en-US')
 const $=id=>document.getElementById(id)
 const button=(label,fn,style='primary wide')=>'<button class="'+style+'" onclick="'+fn+'">'+label+'</button>'
 let s,busy=false,ctx,muted=false
+const rounds=10
+const finale=()=>s.n===rounds-1
+const payouts=()=>finale()?awards.map(v=>2*v):awards
+function shuffle(ids){
+ for(let i=ids.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[ids[i],ids[j]]=[ids[j],ids[i]]
+ }
+ return ids
+}
+// Draw on entry, so restarting never burns the unseen part of a game.
 function start(){round(0,0)}
 function round(n,bank){
- s={n,bank,offer:0,pulls:0,used:'',miss:0,phase:'intro',won:false}
+ const recent=s?.recent||[]
+ const deck=s?.deck||[]
+ if(!deck.length){
+   deck.push(...shuffle(puzzles.map((_,id)=>id)))
+   // Keep the last nine out of the first nine after a reshuffle.
+   for(let i=0;i<rounds-1;i++){
+     if(!recent.includes(deck[i]))continue
+     const j=deck.findIndex((id,k)=>k>=rounds-1&&!recent.includes(id))
+     ;[deck[i],deck[j]]=[deck[j],deck[i]]
+   }
+ }
+ const id=deck.shift()
+ s={n,bank,id,deck,recent:[...recent,id].slice(1-rounds),best:s?.best??null,
+    offer:0,pulls:0,used:'',miss:0,phase:'intro',won:false}
+ draft=''
+ document.body.classList.remove('flash')
  render()
+}
+function record(){
+ s.record=s.best===null||s.bank>s.best
+ s.best=Math.max(s.bank,s.best??0)
 }
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 let beat=0,track,fxBus
@@ -169,12 +304,13 @@ function celebrate(crowd,final=false){
  for(let j=0;j<22;j++)tone(360+Math.random()*350,.6,.009,Math.random()*length*.65,fxBus,850+Math.random()*400)
 }
 function save(){try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
-function phrase(){return puzzles[s.n][1]}
+function phrase(){return puzzles[s.id][1]}
 function go(phase){draft='';document.body.classList.remove('flash');s.phase=phase;render()}
 function render(message=''){
+ document.body.classList.toggle('finale',finale())
  save()
  const end=s.phase==='result', machine=s.phase==='spin',total=s.bank+s.offer
- $('stats').innerHTML=[['Round',s.n+1+' / 10'],['Bank',money(s.bank)],[end?'Saved':machine?'Offer':'Prize',money(end?s.saved:s.offer)]].map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('')
+ $('stats').innerHTML=[['Round',s.n+1+' / '+rounds],['Bank',money(s.bank)],[end?'Saved':machine?'Offer':'Prize',money(end?s.saved:s.offer)]].map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('')
  const solving=s.phase==='solve'
  let pos=0
  const tile=l=>{
@@ -182,18 +318,18 @@ function render(message=''){
    const j=fixed?-1:pos++
    return '<i class="'+(fixed?'fixed':solving&&j===draft.length?'cursor':'')+'">'+(fixed?l:solving?draft[j]||'':'')+'</i>'
  }
- $('stage').innerHTML='<small>Round '+(s.n+1)+' / '+puzzles.length+'</small>'+puzzles[s.n][0]+'<div class="board">'+phrase().split(' ').map(w=>'<div class="word">'+[...w].map(tile).join('')+'</div>').join('')+'</div>'
+ $('stage').innerHTML='<small>Round '+(s.n+1)+' / '+puzzles.length+'</small>'+puzzles[s.id][0]+'<div class="board">'+phrase().split(' ').map(w=>'<div class="word">'+[...w].map(tile).join('')+'</div>').join('')+'</div>'
  $('panel').className=solving?'free':''
  if(solving||s.phase==='buy'){
    $('stats').innerHTML=[['Bank',money(s.bank)],['Round cash',money(s.offer)],['Letter picks',total/1000]].map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('')
  }
  let html=''
  if(s.phase==='intro'){
- html='<h2>How many letters will it take?</h2><p>Spin for your budget. Each letter costs $1,000 and reveals every match.</p>'+button('Play the slots  →',"go('spin')")+'<p>3 free pulls • Top offer $20,000</p>'
+ html=(finale()?'<h2>★ Double jackpot ★</h2><p>Every offer doubles this round. Letters still cost $1,000.</p>':'<h2>How many letters will it take?</h2><p>Spin for your budget. Each letter costs $1,000 and reveals every match.</p>')+button('Play the slots  →',"go('spin')")+'<p>3 free pulls • Top offer '+money(payouts()[6])+'</p>'+(s.best===null?'':'<small>Personal best · '+money(s.best)+'</small>')
  }else if(machine){
  const paid=s.pulls>=3,can=s.pulls<5&&(!paid||s.bank>=2000)
- html='<div class="reels">'+[0,1,2].map(j=>'<div class="reel"><b>'+(s.offer?symbols[awards.indexOf(s.offer)]:['♥','7','★'][j])+'</b></div>').join('')+'</div>'
- html+=s.offer?(s.offer===20000?'<small>★ JACKPOT ★</small>':'')+'<div class="amount">'+money(s.offer)+'</div><small>'+s.offer/1000+' letter picks</small>'+button('Take '+money(s.offer),"go('buy')"):'<h2>Every spin wins</h2>'
+ html=(finale()?'<small>Double payouts • $40,000 jackpot</small>':'')+'<div class="reels">'+[0,1,2].map(j=>'<div class="reel"><b>'+(s.offer?symbols[payouts().indexOf(s.offer)]:['♥','7','★'][j])+'</b></div>').join('')+'</div>'
+ html+=s.offer?(s.offer===payouts()[6]?'<small>★ JACKPOT ★</small>':'')+'<div class="amount">'+money(s.offer)+'</div><small>'+s.offer/1000+' letter picks</small>'+button('Take '+money(s.offer),"go('buy')"):'<h2>Every spin wins</h2>'
  if(can)html+=button(paid?'Spin again · $2,000 from bank':(s.pulls?'Spin again':'Spin')+' · '+(3-s.pulls)+' free left','spin()',s.offer?'wide':'primary wide')
  html+='<p>'+(!can?'No pulls left. Take your offer to play.':s.offer?'Another spin replaces this offer.'+(paid?' '+(5-s.pulls)+' paid pulls left.':''):'Keep the payout or risk it for a bigger one.')+'</p>'
  }else if(s.phase==='buy'||solving){
@@ -207,7 +343,12 @@ function render(message=''){
  html+='<div class="actions">'+button('Clear','edit(true)','')+button('⌫','edit(false)','')+'<button class="primary" '+(draft.length===pos?'':'disabled')+' onclick="guess()">Submit solve</button></div>'+button('Back to buying letters',"go('buy')",'link')
  }else html+=button('Solve for free  →',"go('solve')",'wide solveBtn')+button('Give up this round','giveUp()','link')
  }else{
- html='<h2>'+(s.won?'Solved! '+money(s.saved)+' saved':'Round over')+'</h2><p>'+phrase()+'</p><div class="amount">'+money(s.bank)+'</div><small>'+(s.n===puzzles.length-1?'Final bank':'Bank carried forward')+'</small>'+(s.n===puzzles.length-1?button('Play again','start()'):button('Next round  →','round(s.n+1,s.bank)'))
+ html='<h2>'+(s.won?'Solved! '+money(s.saved)+' saved':'Round over')+'</h2>'
+ if(finale()){
+   html+='<div class="closing"><small>★ Show complete ★</small><div class="amount">'+money(s.bank)+'</div><small>Final bank</small><h2>'+(s.record?'New personal best!':'Personal best · '+money(s.best))+'</h2><p>Thanks for playing SlotWords!<br>More puzzles coming soon.</p></div>'+button('Play another 10','start()')
+ }else{
+   html+='<div class="amount">'+money(s.bank)+'</div><small>Bank carried forward</small>'+button('Next round  →','round(s.n+1,s.bank)')
+ }
  }
  $('panel').innerHTML=html
 
@@ -220,7 +361,7 @@ function spin(){
  }
  busy=true;document.body.classList.remove("flash");tone(140)
  const r=Math.random()*100
- s.offer=awards[[15,40,70,85,95,99,100].findIndex(t=>r<t)]
+ s.offer=payouts()[[15,40,70,85,95,99,100].findIndex(t=>r<t)]
  s.pulls++;save()
  $('panel').querySelectorAll('button').forEach(b=>b.disabled=true)
  const state=s
@@ -228,9 +369,9 @@ function spin(){
  el.classList.add('rolling')
  const timer=setInterval(()=>{if(j===2)tone(180+Math.random()*70,.025,.027);el.firstChild.textContent=symbols[Math.floor(Math.random()*7)]},90)
  setTimeout(()=>{
- clearInterval(timer);el.classList.remove('rolling');el.firstChild.textContent=symbols[awards.indexOf(state.offer)]
+ clearInterval(timer);el.classList.remove('rolling');el.firstChild.textContent=symbols[payouts().indexOf(state.offer)]
  tone(420+j*160);tone(110,.12,.09)
- if(j===2){busy=false;if(state===s){render();if(s.offer>=10000)celebrate(s.offer===20000)}}
+ if(j===2){busy=false;if(state===s){render();if(s.offer>=10000)celebrate(s.offer===payouts()[6])}}
  },matchMedia('(prefers-reduced-motion: reduce)').matches?10:500+260*j)
  })
 }
@@ -246,9 +387,10 @@ function buy(l){
 }
 function finish(won){
  s.won=won;s.saved=won?s.offer:0;s.bank+=s.saved;s.offer=0
+ if(finale())record()
  go('result')
  if(!won){tone(150);return}
- celebrate(true,s.n===puzzles.length-1)
+ celebrate(true,finale())
  const counter=document.querySelector('.amount'),begin=performance.now()
  if(s.saved&&!reduced()){
  let prev=-1
@@ -284,5 +426,13 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Enter'){e.preventDefault();guess()}
 })
 try{s=JSON.parse(localStorage.getItem('slotwords.show1'))}catch{}
+// Old saves used the first ten puzzles in order. Preserve the current board.
+if(s&&!s.deck){
+ s.id=s.n
+ s.recent=Array.from({length:s.n+1},(_,i)=>i).slice(1-rounds)
+ s.deck=shuffle(puzzles.map((_,i)=>i).slice(s.n+1))
+ s.best=null
+ if(finale()&&s.phase==='result')record()
+}
 if(s)render();else start()
 </script></html>
