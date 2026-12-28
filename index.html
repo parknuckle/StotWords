@@ -232,12 +232,23 @@ function shuffle(ids){
  return ids
 }
 const starter=puzzles.findIndex(p=>p[1]==='BUTTERED POPCORN')
+// Rough difficulty: more different letters and a longer phrase are harder.
+function difficulty(id){
+ const t=puzzles[id][1].replace(/[^A-Z]/g,'')
+ return new Set(t).size+t.length*.3
+}
+// Shuffle, then ease the order so early levels lean short and late levels lean long.
+// The random nudge keeps neighbouring levels varied.
+function easeIn(deck){
+ const key=new Map(deck.map(id=>[id,difficulty(id)+Math.random()*6]))
+ return deck.sort((a,b)=>key.get(a)-key.get(b))
+}
 function easyFirst(deck){
  const i=deck.indexOf(starter)
  if(i>0)[deck[0],deck[i]]=[deck[i],deck[0]]
 }
 function start(){
- const deck=shuffle(puzzles.map((_,id)=>id))
+ const deck=easeIn(shuffle(puzzles.map((_,id)=>id)))
  if(deck[0]===s?.id)[deck[0],deck[1]]=[deck[1],deck[0]]
  easyFirst(deck)
  round(0,0,deck)
@@ -295,32 +306,93 @@ setInterval(()=>{
  tone(chord[[0,2,3,1,0,3,2,1][beat%8]],.69,.026,0,track)
  beat++
 },330)
+// ---- celebration: fireworks + a bright fanfare ----
+let fwCanvas=null,fwParts=[],fwRockets=[],fwRun=false
+function fireworks(bursts){
+ if(reduced())return
+ if(!fwCanvas){
+   fwCanvas=document.createElement('canvas')
+   fwCanvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:55'
+   document.body.append(fwCanvas)
+ }
+ const dpr=Math.min(2,devicePixelRatio||1)
+ fwCanvas.width=innerWidth*dpr;fwCanvas.height=innerHeight*dpr
+ const palettes=[['#ffd86b','#fff3c4','#ffb43d'],['#fd5379','#ff9db4','#fff'],['#4dfec4','#b8fff0','#fff'],['#8fb8ff','#e0ecff','#ffd86b']]
+ for(let i=0;i<bursts;i++)setTimeout(()=>{
+   const x=innerWidth*(.18+Math.random()*.64),y=innerHeight*(.14+Math.random()*.3)
+   fwRockets.push({x,y:innerHeight+10,tx:x+(Math.random()-.5)*40,ty:y,t:0,dur:520+Math.random()*220,colors:palettes[(i+Math.floor(Math.random()*4))%4]})
+   if(!fwRun){fwRun=true;requestAnimationFrame(fwFrame)}
+ },i*(380+Math.random()*160))
+}
+let fwLast=0
+function fwFrame(now){
+ const c=fwCanvas.getContext('2d'),dpr=fwCanvas.width/innerWidth
+ const dt=Math.min(40,now-(fwLast||now));fwLast=now
+ c.setTransform(dpr,0,0,dpr,0,0)
+ c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.22)';c.fillRect(0,0,innerWidth,innerHeight)
+ c.globalCompositeOperation='lighter'
+ fwRockets=fwRockets.filter(r=>{
+   r.t+=dt;const k=Math.min(1,r.t/r.dur),e=1-(1-k)**2
+   const x=r.x+(r.tx-r.x)*e,y=r.y+(r.ty-r.y)*e
+   c.fillStyle='#fff3c4';c.beginPath();c.arc(x,y,3,0,7);c.fill()
+   c.fillStyle='rgba(255,200,90,.5)';c.beginPath();c.arc(x,y+6,2,0,7);c.fill()
+   if(k<1)return true
+   const n=90+Math.floor(Math.random()*40),sp=3.4+Math.random()*1.6
+   for(let i=0;i<n;i++){
+     const a=Math.random()*Math.PI*2,v=sp*(.35+Math.random()*.75)
+     fwParts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,fade:.0075+Math.random()*.006,col:r.colors[i%3],glit:Math.random()<.35})
+   }
+   pop()
+   return false
+ })
+ fwParts=fwParts.filter(p=>{
+   const f=dt/16
+   p.vx*=.985**f;p.vy=p.vy*.985**f+.045*f;p.x+=p.vx*f;p.y+=p.vy*f;p.life-=p.fade*f
+   if(p.life<=0)return false
+   if(p.glit&&Math.random()<.35)return true
+   c.globalAlpha=Math.max(0,p.life);c.fillStyle=p.col
+   c.beginPath();c.arc(p.x,p.y,1.6+p.life*2,0,7);c.fill()
+   return true
+ })
+ c.globalAlpha=1
+ if(fwRockets.length||fwParts.length)requestAnimationFrame(fwFrame)
+ else{fwRun=false;fwLast=0;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fwCanvas.width,fwCanvas.height)}
+}
+// Soft firework thump (tonal, no hiss).
+function pop(){
+ if(!ctx||muted)return
+ tone(150,.32,.09,0,fxBus,45)
+ for(let i=0;i<4;i++)tone(2400+Math.random()*1800,.05,.012,.08+Math.random()*.25)
+}
+// A brassy chord: three detuned saw voices through a closing low-pass filter.
+function brass(freqs,t0,dur,vol=.05){
+ freqs.forEach(f=>[-6,0,6].forEach(cents=>{
+   const o=ctx.createOscillator(),flt=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime+t0
+   o.type='sawtooth';o.frequency.value=f;o.detune.value=cents
+   flt.type='lowpass';flt.Q.value=1.2
+   flt.frequency.setValueAtTime(600,t);flt.frequency.linearRampToValueAtTime(3200,t+.06);flt.frequency.exponentialRampToValueAtTime(900,t+dur)
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/3,t+.03);g.gain.setValueAtTime(vol/3,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
+   o.connect(flt).connect(g).connect(fxBus);o.start(t);o.stop(t+dur+.02)
+ }))
+}
+// A glassy bell: a sine plus a quieter inharmonic overtone.
+function bell(f,t0,v=.035){tone(f,1.1,v,t0);tone(f*2.76,.5,v*.35,t0)}
 function celebrate(crowd,final=false){
  document.body.classList.add('flash')
- if(!reduced()&&crowd)for(let i=0;i<(final?90:42);i++){
- const dot=document.createElement('div')
- dot.style.cssText='position:fixed;top:-12px;pointer-events:none;width:7px;height:12px;left:'+Math.random()*98+'%;background:'+['#ffd86b','#fd5379','#4dfec4'][i%3]
- document.body.append(dot)
- dot.animate([{transform:'translateY(0)'},{transform:'translateY(110vh) rotate(640deg)'}],{duration:1100+Math.random()*1300,delay:Math.random()*400}).onfinish=()=>dot.remove()
- }
+ if(crowd)fireworks(final?9:4)
  if(!ctx||muted)return
- const tune=final?[392,523,659,784,659,784,1047,1319]:[523,659,784,1047]
- tune.forEach((f,i)=>tone(f,.55,.075,i*.115))
- if(!crowd)return
- // Layer filtered noise, individual claps and rising audience whistles.
- const length=final?3.6:2.1
- const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*length),ctx.sampleRate)
- const samples=buffer.getChannelData(0)
- for(let i=0;i<samples.length;i++)samples[i]=(Math.random()-.5)*.16
- for(let j=0;j<length*90;j++){
- const start=Math.floor(Math.random()*samples.length)
- for(let k=0;k<1600&&start+k<samples.length;k++)samples[start+k]+=(Math.random()-.5)*Math.exp(-k/340)
+ if(!crowd){ // big spin: quick bright sparkle
+   [1047,1319,1568,2093].forEach((f,i)=>bell(f,i*.07,.03))
+   return
  }
- const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),t=ctx.currentTime
- noise.buffer=buffer;filter.type='bandpass';filter.frequency.value=1450;filter.Q.value=.58
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.85,t+.24);gain.gain.linearRampToValueAtTime(0,t+length)
- noise.connect(filter).connect(gain).connect(fxBus);noise.start()
- for(let j=0;j<22;j++)tone(360+Math.random()*350,.6,.009,Math.random()*length*.65,fxBus,850+Math.random()*400)
+ // Fanfare: da-da-da-DAAA, then a sparkle of bells cascading down.
+ const C=[523.25,659.25,783.99]
+ brass([C[0]],0,.16);brass([C[1]],.14,.16);brass([C[2]],.28,.16)
+ brass([523.25,659.25,783.99,1046.5],.44,final?1.6:1.05,.06)
+ if(final)brass([587.33,739.99,880,1174.7],1.15,1.5,.06)
+ const sparkle=[2093,1760,1568,1319,1175,1047,880,784]
+ sparkle.forEach((f,i)=>bell(f,.5+i*.075+Math.random()*.02))
+ if(final)sparkle.forEach((f,i)=>bell(f*1.122,1.25+i*.075))
 }
 const tutorialTest=new URLSearchParams(location.search).get('tutorial')==='1'
 function save(){if(tutorialTest)return;try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
@@ -477,6 +549,7 @@ function spin(){
  const r=Math.random()*100
  s.prevOffer=s.offer
  s.offer=guided&&s.n===0&&s.pulls<2?[4000,10000][s.pulls]:payouts()[[15,40,70,85,95,99,100].findIndex(t=>r<t)]
+ if(s.n<10&&s.offer<4000)s.offer=4000 // early levels: always at least 4 letters
  s.pulls++;save()
  $('panel').querySelectorAll('button').forEach(b=>b.disabled=true)
  const state=s
