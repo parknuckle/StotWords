@@ -1,158 +1,161 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#1a0606">
-  <title>SlotWords</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23f5c542%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22%23a10d12%22%3ES%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-  <main class="stage">
-    <div class="machine" id="machine">
-      <div class="bulbs" data-bulbs="frame"></div>
-
-      <button class="corner-btn left" id="helpBtn" aria-label="How to play">?</button>
-      <button class="corner-btn right" id="settingsBtn" aria-label="Settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
-      </button>
-
-      <section class="marquee">
-        <div class="bulbs" data-bulbs="marquee"></div>
-        <div class="marquee-inner">
-          <div class="brand">
-            <h1 class="wordmark" aria-label="SlotWords">
-              <span class="wm wm-back" aria-hidden="true">SlotWords</span>
-              <span class="wm wm-gold" aria-hidden="true">SlotWords</span>
-              <span class="wm wm-red" aria-hidden="true">SlotWords</span>
-              <span class="wm wm-face" aria-hidden="true">SlotWords</span>
-              <span class="wm wm-shine" aria-hidden="true">SlotWords</span>
-              <svg class="spark s1" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
-              <svg class="spark s2" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
-              <svg class="spark s3" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 C11 8 12 9 20 10 C12 11 11 12 10 20 C9 12 8 11 0 10 C8 9 9 8 10 0Z"/></svg>
-            </h1>
-            <div class="led-tagline">MAKE WORDS • EARN COINS</div>
-          </div>
-          <div class="led-panel" id="led" aria-live="polite"></div>
-        </div>
-      </section>
-
-      <section class="reels-frame">
-        <div class="reels" id="reels"></div>
-        <div class="glass" aria-hidden="true"></div>
-      </section>
-
-      <div class="bulb-row" data-bulbs="row"></div>
-
-      <section class="base">
-        <div class="tray" id="tray">
-          <div class="chute" aria-hidden="true">
-            <svg viewBox="0 0 100 62" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="chPlate" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".35" stop-color="#e9b232"/><stop offset=".8" stop-color="#8a5806"/><stop offset="1" stop-color="#5a3803"/></linearGradient>
-                <linearGradient id="chHood" x1="0" x2="1"><stop offset="0" stop-color="#7a4c05"/><stop offset=".22" stop-color="#e2a82a"/><stop offset=".4" stop-color="#fff4c2"/><stop offset=".55" stop-color="#f2c24a"/><stop offset=".85" stop-color="#9a6408"/><stop offset="1" stop-color="#5e3a03"/></linearGradient>
-                <radialGradient id="chMouth" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#140a00"/><stop offset="1" stop-color="#3a2200"/></radialGradient>
-                <linearGradient id="chLip" x1="0" x2="1"><stop offset="0" stop-color="#8a5806"/><stop offset=".45" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd85a"/><stop offset="1" stop-color="#7a4c05"/></linearGradient>
-              </defs>
-              <linearGradient id="chShade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
-              <path d="M10 3 Q10 0 14 0 H86 Q90 0 90 3 V13 Q90 18 84 18 H16 Q10 18 10 13Z" fill="url(#chPlate)"/>
-              <circle cx="16" cy="9" r="1.7" fill="#5a3803"/><circle cx="84" cy="9" r="1.7" fill="#5a3803"/>
-              <rect x="31" y="5" width="38" height="5" rx="2.5" fill="#0d0700"/>
-              <path d="M30 9 H70 C74 22 84 32 83 47 L17 47 C16 32 26 22 30 9Z" fill="url(#chHood)"/>
-              <path d="M30 9 H70 C74 22 84 32 83 47 L17 47 C16 32 26 22 30 9Z" fill="url(#chShade)"/>
-              <path d="M35 11 C33 20 27 30 25 44 C29 32 35 22 40 12Z" fill="#fff" opacity=".45"/>
-              <ellipse cx="50" cy="48" rx="34" ry="10.5" fill="url(#chLip)"/>
-              <ellipse cx="50" cy="46.6" rx="29" ry="7.6" fill="url(#chMouth)"/>
-              <path d="M22 50 Q50 60 78 50" stroke="#fffbe0" stroke-width="1.2" fill="none" opacity=".6"/>
-            </svg>
-            <div class="chute-mouth"></div>
-          </div>
-          <div class="bowl">
-            <div class="pile" id="pile"></div>
-          </div>
-          <div class="plate">
-            <span class="plate-coin" aria-hidden="true"><span>★</span></span>
-            <div class="odo" id="balance" role="status" aria-label="0 coins"></div>
-            <span class="plate-label" aria-hidden="true">COINS</span>
-          </div>
-        </div>
-        <div class="lever" id="lever" role="button" aria-label="Pull the lever to spin" tabindex="0">
-          <div class="lever-arm" id="leverArm">
-            <div class="lever-shaft"></div>
-            <div class="lever-knob"></div>
-          </div>
-          <div class="lever-housing"><div class="lever-slot"></div></div>
-        </div>
-      </section>
-
-    </div>
-  </main>
-
-  <div class="coach" id="coach" hidden>
-    <p id="coachText"></p>
-    <div class="coach-actions">
-      <button class="link-btn" id="coachSkip">Skip tutorial</button>
-      <button class="pill-btn" id="coachNext" hidden>Next</button>
-    </div>
-  </div>
-
-  <div class="modal" id="introModal" hidden>
-    <div class="card">
-      <h2>How SlotWords works</h2>
-      <p>Solve the puzzle on the marquee. Each pull of the lever costs <b>1 coin</b>, and you get <b>8 pulls</b>.</p>
-      <p>After each pull, <b>tap one letter</b> on the reels to try it in the puzzle. Solve it in fewer pulls to win more coins.</p>
-      <div class="legend">
-        <div class="legend-head">Lucky symbols</div>
-        <div class="legend-row"><span class="li" data-sym="seven"></span><b>Lucky 7</b> pick any letter</div>
-        <div class="legend-row"><span class="li" data-sym="horseshoe"></span><b>Horseshoe</b> a free letter</div>
-        <div class="legend-row"><span class="li" data-sym="bell"></span><b>Bell</b> this pull is free</div>
-        <div class="legend-head">Unlucky symbols</div>
-        <div class="legend-row"><span class="li" data-sym="cat"></span><b>Black cat</b> costs an extra pull</div>
-        <div class="legend-row"><span class="li" data-sym="ice"></span><b>Ice</b> vowels are frozen</div>
-        <div class="legend-head">Blanks</div>
-        <div class="legend-row"><span class="li" data-sym="cherry"></span><span class="li" data-sym="diamond"></span><span class="li" data-sym="bar"></span><span class="li" data-sym="lemon"></span>do nothing, but 3 alike pay a bonus</div>
-      </div>
-      <button class="pill-btn big" id="introGo">Try a practice puzzle</button>
-      <button class="link-btn" id="introSkip">Skip</button>
-    </div>
-  </div>
-
-  <div class="modal" id="solveModal" hidden>
-    <form class="card led-card" id="solveForm" autocomplete="off">
-      <h2>Solve it</h2>
-      <p class="solve-clue" id="solveClue"></p>
-      <input id="solveInput" class="solve-input" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="Type the answer">
-      <p class="small" id="solveNote"></p>
-      <div class="card-buttons">
-        <button type="button" class="link-btn" id="solveCancel">Cancel</button>
-        <button type="submit" class="pill-btn">Solve</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="modal" id="wildModal" hidden>
-    <div class="card led-card">
-      <h2>Lucky 7!</h2>
-      <p>Pick any letter.</p>
-      <div class="keys" id="wildKeys"></div>
-      <button type="button" class="link-btn" id="wildCancel">Back to the reels</button>
-    </div>
-  </div>
-
-  <div class="modal" id="settingsModal" hidden>
-    <div class="card">
-      <h2>Settings</h2>
-      <label class="row"><span>Sound</span><input type="checkbox" id="optSound"></label>
-      <label class="row"><span>Quick animations</span><input type="checkbox" id="optFast"></label>
-      <button class="pill-btn" id="optTutorial">Replay tutorial</button>
-      <button class="link-btn danger" id="optReset">Reset coins</button>
-      <button class="pill-btn" id="settingsClose">Done</button>
-    </div>
-  </div>
-
-  <div class="loading" id="loading">Loading…</div>
-
-  <script type="module" src="js/main.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#250918"><title>SlotWords • Spin & Solve</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#ffefd0;background:radial-gradient(ellipse at top,#690f2c,#140711 76%) fixed;font:16px system-ui;text-align:center}
+main{max-width:480px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));display:grid;gap:clamp(10px,2vh,20px)}
+header,.stats,.row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+h1{font:bold italic clamp(36px,11vw,54px) Georgia;letter-spacing:-2px;margin:0;color:#ffe699;text-shadow:0 3px #b54115,0 5px #600620,0 0 22px #ff982b77}
+button,input{font:inherit;touch-action:manipulation}
+button{cursor:pointer;font-weight:800;color:#ffeabb;border:1px solid #e79058;background:linear-gradient(#aa2640,#701027);border-radius:12px;min-height:44px;box-shadow:0 3px #460818,inset 0 1px #ffffff38}
+button:active{transform:translateY(2px)}
+header button{width:44px;border-radius:50%;background:#360e20}
+.stats{border-block:1px solid #955039;padding:9px 0;color:#fff6e1}
+.stats div{width:33%;font-weight:800;font-size:19px}
+small{display:block;font:700 11px system-ui;letter-spacing:1.7px;text-transform:uppercase;color:#ffcb78;margin-bottom:3px}
+.frame{background:linear-gradient(140deg,#ffea90,#9d511f 28%,#ffe593 58%,#b36028);border-radius:23px;padding:4px;box-shadow:0 8px 22px #0006}
+.stage{border-radius:20px;background:radial-gradient(ellipse at top,#125247,#062126);padding:0 5px;color:#ffdf94;font:bold 22px Georgia}
+.stage:before,.stage:after{display:block;content:"";height:26px;background:radial-gradient(circle,#fff8c3 2px,#ffb43d 3px,#ec8e2844 4px,transparent 8px) center/21px 100%;margin:0 10px}
+.board{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 21px;margin:15px auto 4px}
+.word{display:flex;gap:3px}
+i{font:900 min(5vw,24px)/1.6 system-ui;width:min(6.6vw,32px);height:min(8.5vw,41px);color:#173731;background:linear-gradient(#fffdf1,#ffdfa9);border-radius:4px;box-shadow:0 3px #bf885d}
+h2{font:bold 26px Georgia;color:#ffdb86;margin:6px}
+p{margin:8px auto 14px;line-height:1.45;font-size:15px;max-width:36ch}
+.primary{background:linear-gradient(#ffeb98,#f3ab32);color:#421d10;border-color:#fff0aa;box-shadow:0 4px #ad551f;font-size:18px}
+.wide{width:100%;min-height:52px;margin:5px 0}
+.link{background:none;border:0;box-shadow:none;color:#eec7ad;font-size:14px}
+.reels{display:flex;gap:6px;border:4px solid #cd8031;background:#210b11;padding:7px;border-radius:16px;margin:0 0 12px;overflow:hidden}
+.reel{flex:1;background:linear-gradient(#b19678,#fff7de 25%,#fff7de 75%,#ba9267);border-radius:7px;overflow:hidden}
+.reel b{display:block;font:900 min(16vw,78px)/1.45 Georgia;color:#cf1732;text-shadow:0 3px #fff}
+.rolling b{animation:roll .12s linear infinite}
+@keyframes roll{from{transform:translateY(-92%)}to{transform:translateY(92%)}}
+.amount{font:bold 38px Georgia;color:#ffdd81}
+.row{justify-content:center;margin:6px 0;gap:3px}
+.row button{flex:1;max-width:10%;padding:0;border-radius:7px;color:#401826;background:#ffe7bd;box-shadow:0 3px #a36447}
+.row button:disabled{background:#492337;color:#a37a80;border-color:#593146;box-shadow:none}
+.row button.hit{background:#166055;color:#fff}
+input{width:100%;background:#fff7df;border:2px solid #edaf58;border-radius:12px;padding:12px;text-align:center;text-transform:uppercase;font-size:18px}
+dialog{background:#3b1022;color:#ffebc6;border:2px solid #ebb155;border-radius:18px;max-width:min(92vw,390px)}
+dialog::backdrop{background:#100611cf}
+@media(max-height:700px){main{gap:8px}h1{font-size:34px}.stage:after,.stage:before{height:18px}.board{margin-top:8px}.stats{padding:4px}p{margin:5px auto}.row button{min-height:39px}}
+@media(prefers-reduced-motion:reduce){.rolling b{animation:none}}
+</style>
+<main>
+<header><button onclick="help.showModal()" aria-label="How to play">?</button><h1>SlotWords</h1><button id="sound" aria-label="Toggle sound">♫</button></header>
+<div class="stats" id="stats"></div>
+<div class="frame"><div class="stage" id="stage"></div></div>
+<section id="panel" aria-live="polite"></section>
+</main>
+<dialog id="help"><h2>Spin &amp; solve</h2>
+<p>Finish three phrases with the biggest bank. Every pull wins. Keep an offer or risk replacing it. After three free pulls, up to two more cost $2,000 each from your bank.</p>
+<p>Each letter costs $1,000, even a miss. One purchase reveals every match. Spend your offer first, then your bank. Solve for free anytime on the letter board. Two wrong solves end the round.</p>
+<p>Win to bank your leftover offer. Lose and you keep only your unspent bank. All money is fictional.</p>
+<button class="wide primary" onclick="help.close()">Got it</button>
+<button class="link" onclick="if(confirm('Restart all three rounds?')){help.close();start()}">Restart game</button></dialog>
+<script>
+const puzzles=[
+ ['Famous saying','BETTER LATE THAN NEVER'],
+ ['Around the house','REMOTE CONTROL'],
+ ['On the road','THE SCENIC ROUTE']
+]
+const awards=[2000,4000,6000,8000,10000,15000,20000]
+const symbols=['♥','♣','♦','♠','★','✦','7']
+const money=n=>'$'+n.toLocaleString('en-US')
+const $=id=>document.getElementById(id)
+const button=(label,fn,style='primary wide')=>'<button class="'+style+'" onclick="'+fn+'">'+label+'</button>'
+let s,busy=false,ctx,muted=false
+function start(){round(0,0)}
+function round(n,bank){
+ s={n,bank,offer:0,pulls:0,used:'',miss:0,phase:'intro',won:false}
+ render()
+}
+function tone(f){
+ if(muted)return
+ try{
+ ctx??=new AudioContext()
+ const o=ctx.createOscillator(),g=ctx.createGain()
+ o.frequency.value=f;g.gain.value=.045
+ g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.19)
+ o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.2)
+ }catch{}
+}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'♫';tone(700)}
+function save(){try{localStorage.setItem('slotwords.show1',JSON.stringify(s))}catch{}}
+function phrase(){return puzzles[s.n][1]}
+function go(phase){s.phase=phase;render()}
+function render(message=''){
+ save()
+ const end=s.phase==='result', machine=s.phase==='spin',total=s.bank+s.offer
+ $('stats').innerHTML=[['Round',s.n+1+' / 3'],['Bank',money(s.bank)],[end?'Saved':machine?'Offer':'Prize',money(end?s.saved:s.offer)]].map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('')
+ $('stage').innerHTML='<small>Category</small>'+puzzles[s.n][0]+'<div class="board">'+phrase().split(' ').map(w=>'<div class="word">'+[...w].map(l=>'<i>'+(end||s.used.includes(l)?l:'')+'</i>').join('')+'</div>').join('')+'</div>'
+ let html=''
+ if(s.phase==='intro'){
+ html='<h2>How many letters will it take?</h2><p>Spin for your budget. Each letter costs $1,000 and reveals every match.</p>'+button('Play the slots  →',"go('spin')")+'<p>3 free pulls • Top offer $20,000</p>'
+ }else if(machine){
+ const paid=s.pulls>=3,can=s.pulls<5&&(!paid||s.bank>=2000)
+ html='<div class="reels">'+[0,1,2].map(j=>'<div class="reel"><b>'+(s.offer?symbols[awards.indexOf(s.offer)]:['♥','7','★'][j])+'</b></div>').join('')+'</div>'
+ html+=s.offer?'<div class="amount">'+money(s.offer)+'</div><small>'+s.offer/1000+' letter picks</small>'+button('Take '+money(s.offer),"go('buy')"):'<h2>Every spin wins</h2>'
+ if(can)html+=button(paid?'Spin again · $2,000 from bank':(s.pulls?'Spin again':'Spin')+' · '+(3-s.pulls)+' free left','spin()',s.offer?'wide':'primary wide')
+ html+='<p>'+(!can?'No pulls left. Take your offer to play.':s.offer?'Another spin replaces this offer.'+(paid?' '+(5-s.pulls)+' paid pulls left.':''):'Keep the payout or risk it for a bigger one.')+'</p>'
+ }else if(s.phase==='buy'){
+ html='<small>'+money(total)+' available • $1,000 per letter</small><p>'+(message||'Pick a letter or solve the phrase.')+'</p>'
+ html+=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(row=>'<div class="row">'+[...row].map(l=>'<button '+(s.used.includes(l)?'disabled class="'+(phrase().includes(l)?'hit':'')+'"':!total?'disabled':'')+' onclick="buy(\''+l+'\')">'+l+'</button>').join('')+'</div>').join('')
+ html+=button('Solve the phrase',"go('solve')")+button('Give up this round','giveUp()','link')
+ }else if(s.phase==='solve'){
+ html='<h2>What’s the phrase?</h2><p>'+ (message||'Fill in the whole phrase. Spaces are optional.')+' '+(2-s.miss)+' tries left.</p><form onsubmit="guess(event)"><input id="answer" aria-label="Full phrase" autocomplete="off" maxlength="80" required><button class="primary wide">Submit solution</button></form>'+button('Back to letters',"go('buy')",'link')
+ }else{
+ html='<h2>'+(s.won?'Solved! '+money(s.saved)+' saved':'Round over')+'</h2><p>'+phrase()+'</p><div class="amount">'+money(s.bank)+'</div><small>'+(s.n===2?'Final bank':'Bank carried forward')+'</small>'+(s.n===2?button('Play again','start()'):button('Next round  →','round(s.n+1,s.bank)'))
+ }
+ $('panel').innerHTML=html
+ if(s.phase==='solve')$('answer').focus()
+}
+function spin(){
+ if(busy||s.phase!=='spin'||s.pulls>=5)return
+ if(s.pulls>=3){
+ if(s.bank<2000||!confirm('Spend $2,000 from your bank and replace your '+money(s.offer)+' offer?'))return
+ s.bank-=2000
+ }
+ busy=true
+ const r=Math.random()*100
+ s.offer=awards[[15,40,70,85,95,99,100].findIndex(t=>r<t)]
+ s.pulls++;save()
+ $('panel').querySelectorAll('button').forEach(b=>b.disabled=true)
+ const state=s
+ document.querySelectorAll('.reel').forEach((el,j)=>{
+ el.classList.add('rolling')
+ const timer=setInterval(()=>el.firstChild.textContent=symbols[Math.floor(Math.random()*7)],90)
+ setTimeout(()=>{
+ clearInterval(timer);el.classList.remove('rolling');el.firstChild.textContent=symbols[awards.indexOf(state.offer)]
+ tone(420+j*160)
+ if(j===2){busy=false;if(state===s)render()}
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?10:500+260*j)
+ })
+}
+function buy(l){
+ if(s.phase!=='buy'||s.used.includes(l)||s.bank+s.offer<1000)return
+ if(!s.offer&&!confirm('Spend $1,000 from your bank on '+l+'?'))return
+ if(s.offer)s.offer-=1000;else s.bank-=1000
+ s.used+=l
+ const n=phrase().split(l).length-1
+ tone(n?720:200)
+ if([...phrase()].every(x=>x===' '||s.used.includes(x)))finish(true)
+ else render(n?l+' appears '+n+(n===1?' time.':' times.'):'No '+l+' in this phrase.')
+}
+function finish(won){
+ s.won=won;s.saved=won?s.offer:0;s.bank+=s.saved;s.offer=0
+ tone(won?960:150);go('result')
+}
+function giveUp(){if(confirm('Reveal the answer and forfeit the remaining offer?'))finish(false)}
+function guess(e){
+ e.preventDefault()
+ const a=$('answer').value.toUpperCase().replace(/\s/g,'')
+ if(!/^[A-Z]+$/.test(a)){render('Use letters and spaces only.');return}
+ if(a===phrase().replaceAll(' ',''))finish(true)
+ else if(++s.miss===2)finish(false)
+ else render('Not quite.')
+}
+try{s=JSON.parse(localStorage.getItem('slotwords.show1'))}catch{}
+if(s)render();else start()
+</script></html>
