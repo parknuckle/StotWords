@@ -336,11 +336,13 @@ function setGuide(on){
 let pendingTip=null,currentTip=null
 let seenTips=[]
 if(!tutorialTest)try{seenTips=JSON.parse(localStorage.getItem('slotwords.tips')||'[]')}catch{}
-function once(key,sel,html){
+function hideTip(){currentTip=null;placeTip(null)}
+document.addEventListener('pointerdown',()=>{if(currentTip?.temp)hideTip()},true)
+function once(key,sel,html,side){
  if((guided&&s.n===0)||seenTips.includes(key))return false
  seenTips.push(key)
  if(!tutorialTest)try{localStorage.setItem('slotwords.tips',JSON.stringify(seenTips))}catch{}
- pendingTip=[sel,html]
+ pendingTip=[sel,html,side]
  return true
 }
 function tutorialTip(){
@@ -358,6 +360,7 @@ function tutorialTip(){
      if(!s.used)return['[data-k="'+next+'"]','Buy a <strong>'+next+'</strong> for $1,000. Every '+next+' in the phrase flips over.']
      return['[data-k="'+next+'"]',(phrase().includes(last)?'Nice! That cost $1,000 of your cash. ':'No '+last+', and it still cost $1,000. ')+'Now try <strong>'+next+'</strong>.']
    }
+   if(total<1000)return['#solveBtn','You\u2019re out of cash for letters. Take your time, then tap <strong>Solve</strong> when you\u2019re ready.','below']
    return['#solveBtn','Buy more letters, or tap <strong>Solve</strong> when you know it'+(s.offer?' to keep '+money(s.offer):'')+'.','below']
  }
  if(p==='solve')return draft.length===missing().length?['#submitBtn','Tap <strong>Submit</strong> to check your answer.']:['.board i.cursor','Type the missing letters. Green tiles are already filled in.']
@@ -366,9 +369,10 @@ function tutorialTip(){
 }
 function showTip(teach){
  let t=teach?tutorialTip():null
- if(!t&&pendingTip){t=pendingTip;pendingTip=null}
- if(!t&&s.phase==='spin'&&s.pulls===3&&s.bank>=2000&&!busy&&once('paid','#spinBtn','Out of free spins. Extra spins cost <strong>$2,000</strong> from your bank.')){t=pendingTip;pendingTip=null}
+ if(!t&&pendingTip){t=pendingTip;pendingTip=null;t.temp=true}
+ if(!t&&s.phase==='spin'&&s.pulls===3&&s.bank>=2000&&!busy&&once('paid','#spinBtn','Out of free spins. Extra spins cost <strong>$2,000</strong> from your bank.','below')){t=pendingTip;pendingTip=null;t.temp=true}
  currentTip=t
+ if(t?.temp)setTimeout(()=>{if(currentTip===t)hideTip()},5000)
  requestAnimationFrame(()=>placeTip(t))
 }
 function placeTip(t){
@@ -379,11 +383,16 @@ function placeTip(t){
  if(el.tagName==='BUTTON')el.classList.add('pulse')
  box.innerHTML=t[1]
  const r=el.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight
- const below=t[2]==='below'&&r.bottom+h+14<innerHeight-8
- const above=!below&&r.top-h-14>8
+ // Never cover the puzzle board: you need to see it to decide what to do.
+ const board=$('stage'),b=board.getBoundingClientRect()
+ const inBoard=board.contains(el)
+ const aboveTop=inBoard?b.top-h-14:r.top-h-14
+ const aboveOk=aboveTop>8&&(inBoard||aboveTop>=b.bottom+4||r.bottom<=b.top)
+ const belowOk=r.bottom+h+14<innerHeight-8
+ const above=inBoard||(aboveOk&&(t[2]!=='below'||!belowOk))
  const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))
  box.style.left=left+'px'
- box.style.top=(above?r.top-h-14:r.bottom+14)+'px'
+ box.style.top=(above?Math.max(8,aboveTop):Math.min(r.bottom+14,innerHeight-h-8))+'px'
  box.style.setProperty('--ax',Math.max(16,Math.min(w-16,r.left+r.width/2-left))+'px')
  box.className='show '+(above?'above':'below')
 }
@@ -491,7 +500,7 @@ function buy(l){
  if(n)for(let k=0;k<n;k++)tone(650+k*95,.22,.065,k*.105);else tone(145,.28)
  if([...phrase()].every(x=>x===' '||s.used.includes(x)))finish(true)
  else{
-   if(!(fromOffer&&!s.offer&&s.bank&&once('bank','.mode','Your level cash is used up. Letters now come from your <strong>bank</strong>.'))&&!n)once('miss','[data-k="'+l+'"]','No '+l+'. Misses cost <strong>$1,000</strong> too.')
+   if(!(fromOffer&&!s.offer&&s.bank&&once('bank','#solveBtn','Your level cash is used up. Letters now come from your <strong>bank</strong>.','below'))&&!n)once('miss','[data-k="'+l+'"]','No '+l+'. Misses cost <strong>$1,000</strong> too.')
    render(n?l+' appears '+n+(n===1?' time.':' times.'):'No '+l+' in this phrase.')
    const stats=document.querySelectorAll('#stats div')
    floatMoney('−$1,000','#ff6b6b',fromOffer?stats[2]:stats[0])
