@@ -90,8 +90,8 @@ main:has(.row){gap:8px} #panel:has(.row) p{font-size:14px;margin:6px auto;min-he
 </main>
 <div id="tip" role="status" aria-live="polite"></div>
 <dialog id="help"><h2>Spin &amp; solve</h2>
-<p>Build your bank across 110 levels. Every pull wins. Keep an offer or risk replacing it. After three free pulls, up to two more cost $2,000 each from your bank.</p>
-<p>Every tenth level doubles all payouts up to $40,000. Your best final bank and shuffled phrase queue are saved on this device. Play through all 110 before they repeat.</p>
+<p>Build your bank across 140 levels. Every pull wins. Keep an offer or risk replacing it. After three free pulls, up to two more cost $2,000 each from your bank.</p>
+<p>Every tenth level doubles all payouts up to $40,000. Your best final bank and shuffled phrase queue are saved on this device. Play through all 140 before they repeat.</p>
 <p>Each letter costs $1,000, even a miss. One purchase reveals every match. Spend your offer first, then your bank. Tap Solve for free and type only the missing letters. Green tiles are locked. Green keys matched. Red crossed-out keys missed. Plain keys are untried. Two wrong solves end the level.</p>
 <p>Solve early to keep the unused offer. For example, take $10,000 and buy three letters to bank $7,000 on a win. Lose and you keep only your unspent bank. All money is fictional.</p>
 <button class="wide" id="guideToggle" onclick="help.close();toggleGuide()"></button>
@@ -212,7 +212,38 @@ const puzzles=[
  ["Things people say", "I WILL BE RIGHT BACK"],
  ["Things people say", "YOU CAN SAY THAT AGAIN"],
  ["Things people say", "SO FAR SO GOOD"],
- ["Things people say", "SLEEP TIGHT"]
+ ["Things people say", "SLEEP TIGHT"],
+ // ---- Levels 111-140 expansion ----
+ ["Around the house", "A CREAKY SCREEN DOOR"],
+ ["Around the house", "DUST BUNNIES UNDER THE BED"],
+ ["At the movies", "A BOX OFFICE HIT"],
+ ["At the movies", "SPECIAL EFFECTS"],
+ ["Before and after", "APPLE PIE IN THE SKY"],
+ ["Before and after", "PICTURE FRAME OF MIND"],
+ ["Before and after", "FIRE TRUCK STOP SIGN"],
+ ["Before and after", "BOOK CLUB SANDWICH"],
+ ["Everyday expression", "COST AN ARM AND A LEG"],
+ ["Everyday expression", "ON CLOUD NINE"],
+ ["Everyday expression", "SPILL THE BEANS"],
+ ["Famous saying", "ACTIONS SPEAK LOUDER THAN WORDS"],
+ ["Famous saying", "HOME IS WHERE THE HEART IS"],
+ ["Famous saying", "NO NEWS IS GOOD NEWS"],
+ ["Famous saying", "ALL GOOD THINGS MUST COME TO AN END"],
+ ["In the great outdoors", "A CAMPFIRE STORY"],
+ ["In the great outdoors", "BUTTERFLIES IN THE GARDEN"],
+ ["On the menu", "BLUEBERRY PANCAKES"],
+ ["On the menu", "CHICKEN NOODLE SOUP"],
+ ["On the menu", "BISCUITS AND GRAVY"],
+ ["On the road", "A FLAT TIRE"],
+ ["On the road", "A ROAD TRIP PLAYLIST"],
+ ["Places in America", "THE WHITE HOUSE"],
+ ["Places in America", "YELLOWSTONE NATIONAL PARK"],
+ ["Places in America", "THE SPACE NEEDLE"],
+ ["Things people say", "SEE YOU LATER ALLIGATOR"],
+ ["Things people say", "THANKS FOR EVERYTHING"],
+ ["Things people say", "HAPPY NEW YEAR"],
+ ["At the ballpark", "TAKE ME OUT TO THE BALL GAME"],
+ ["At the ballpark", "SEVENTH INNING STRETCH"],
 ]
 const awards=[2000,4000,6000,8000,10000,15000,20000]
 const symbols=['♥','♣','♦','♠','★','✦','7']
@@ -221,6 +252,7 @@ const $=id=>document.getElementById(id)
 const button=(label,fn,style='primary wide',id='')=>'<button '+(id?'id="'+id+'" ':'')+'class="'+style+'" onclick="'+fn+'">'+label+'</button>'
 let s,busy=false,ctx,muted=false
 const rounds=puzzles.length
+const firstExpansion=110 // puzzles from here on came with the 30-level expansion
 const finale=()=>s.n===rounds-1
 const jackpot=()=>(s.n+1)%10===0
 const payouts=()=>jackpot()?awards.map(v=>2*v):awards
@@ -529,7 +561,7 @@ function render(message=''){
  }else{
  html='<h2>'+(s.won?'Solved! '+money(s.saved)+' saved':'Level over')+'</h2>'
  if(finale()){
-   html+='<div class="closing"><small>★ 110 levels complete ★</small><div class="amount">'+money(s.bank)+'</div><small>Final bank</small><h2>'+(s.record?'New personal best!':'Personal best · '+money(s.best))+'</h2><p>Thanks for playing SlotWords!<br>More puzzles coming soon.</p></div>'+button('Play all 110 again','start()')
+   html+='<div class="closing"><small>★ '+rounds+' levels complete ★</small><div class="amount">'+money(s.bank)+'</div><small>Final bank</small><h2>'+(s.record?'New personal best!':'Personal best · '+money(s.best))+'</h2><p>Thanks for playing SlotWords!<br>More puzzles coming soon.</p></div>'+button('Play all '+rounds+' again','start()')
  }else{
    html+='<div class="amount">'+money(s.bank)+'</div><small>Bank carried forward</small>'+button('Level '+(s.n+2)+'  →','round(s.n+1,s.bank)','primary wide','nextBtn')
  }
@@ -633,6 +665,12 @@ if(s&&!s.continuous){
  s.n=rounds-1-s.deck.length
  s.continuous=true
  if(finale()&&s.phase==='result'&&s.record===undefined)record()
+}
+// The 30-level expansion: add the new puzzles to the end of saved games, so a
+// finished player continues at level 111 and everyone else meets them after 110.
+if(s&&s.n+1+s.deck.length<rounds){
+ const have=new Set([s.id,...s.deck])
+ s.deck.push(...easeIn(puzzles.map((_,i)=>i).slice(firstExpansion).filter(i=>!have.has(i))))
 }
 if(s?.n===0&&s.phase==='intro'&&s.deck.includes(starter)){
  const i=s.deck.indexOf(starter)
